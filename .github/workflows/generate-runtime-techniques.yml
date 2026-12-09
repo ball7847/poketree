@@ -20,7 +20,7 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
       - run: node scripts/generate-runtime-techniques.cjs
       - name: Commit generated browser catalog
         run: |

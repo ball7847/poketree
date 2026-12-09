@@ -7,7 +7,7 @@
 ## 브라우저에서 바로 실행 (GitHub Pages)
 - 공개 주소: **https://ball7847.github.io/poketree/** (GitHub Pages 최초 설정 및 배포가 성공해야 접속 가능)
 - GitHub 저장소 → **Settings → Pages → Build and deployment → Source: GitHub Actions**로 설정한다.
-- 이후 `main` 브랜치에 `game/` 파일을 수정하면 `.github/workflows/deploy-pages.yml`이 자동으로 웹게임을 배포한다.
+- `main` 갱신 시 `.github/workflows/deploy-pages.yml`이 검증한 웹게임 아티팩트를 배포한다.
 - GitHub → **Actions → Deploy PokeTree to GitHub Pages**에서 배포 성공 여부를 확인한다.
 - GitHub 파일 뷰어가 아닌 **Pages 공개 주소**에서 실제 웹게임을 플레이한다.
 
@@ -18,6 +18,14 @@
 - 404 이력: 배포 시 `game/` 폴더 경로를 유지해야 한다. `.github/workflows/deploy-pages.yml`에서 `_site/index.html`과 `_site/game/`을 함께 복사한다. 사용자가 수정 후 정상 접속을 확인했다.
 
 ## 개발 및 실행
+
+```bash
+npm ci
+npm run dev
+```
+
+기본 접속 주소는 `http://127.0.0.1:3000/game/`이다. Node는 [.nvmrc](.nvmrc)의 버전을 사용한다. 전체 검증은 `npm run verify`로 실행한다.
+
 - [브라우저 웹게임 실행 파일](game/index.html) — 로컬에서는 HTTP 서버를 권장한다. GitHub 파일 보기 페이지는 게임 실행 페이지가 아니다.
 - [Codex 및 개발 에이전트 지침](AGENTS.md)
 - [로컬 실행 및 전체 테스트 안내](tests/README.md)

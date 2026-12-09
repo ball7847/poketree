@@ -1,24 +1,10 @@
 name: PokeTree engine tests
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'game/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'data-audit/**'
-      - 'data-import/**'
-      - 'legacy/**'
-      - 'index.html'
-      - '.github/workflows/test.yml'
-  pull_request:
-    paths:
-      - 'game/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'data-audit/**'
-      - 'data-import/**'
-      - '.github/workflows/test.yml'
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        required: true
 permissions:
   contents: read
 jobs:
@@ -26,13 +12,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: bash scripts/prepare-pages.sh
-      - run: node scripts/audit-pokemon-data.cjs --write
-      - run: node --test tests/*.test.cjs
-      - name: Install browser testing runtime
-        run: npm install --no-save --no-package-lock playwright-core@1.58.2
-      - name: Chromium user-flow smoke tests
-        run: node tests/browser-smoke.cjs
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Select validation scope
+        id: scope
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          base="${BASE_SHA:-$BEFORE_SHA}"
+          scope=full
+          if [[ -n "$base" ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            files="$(git diff --name-only "$base" "$GITHUB_SHA")"
+            if [[ -n "$files" ]] &&
+              ! grep -qEv '^(README\.md|AGENTS\.md|tests/README\.md|dev-guide/[^/]+\.md|docs/[^/]+\.md)$' <<< "$files"; then
+              scope=docs
+            fi
+          fi
+          echo "mode=$scope" >> "$GITHUB_OUTPUT"
+      - name: Install locked development dependencies
+        if: steps.scope.outputs.mode == 'full'
+        run: npm ci
+      - name: Full engine, data and browser verification
+        if: steps.scope.outputs.mode == 'full'
+        run: npm run verify
+      - name: Build and validate documentation-only release
+        if: steps.scope.outputs.mode == 'docs'
+        run: |
+          npm run build
+          node --test tests/engine.test.cjs tests/pages.test.cjs tests/live-pages.test.cjs
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.publish && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site

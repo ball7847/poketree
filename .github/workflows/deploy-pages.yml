@@ -3,24 +3,7 @@ name: Deploy PokeTree to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - 'game/**'
-      - 'legacy/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'index.html'
-      - '.nojekyll'
-      - '.github/workflows/deploy-pages.yml'
-      - 'dev-guide/**'
   pull_request:
-    paths:
-      - 'game/**'
-      - 'legacy/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'index.html'
-      - '.nojekyll'
-      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,23 +15,9 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Run engine tests
-        run: node --test tests/engine.test.cjs
-      - name: Assemble Pages artifact
-        run: bash scripts/prepare-pages.sh
-      - name: Validate deployed file tree and links
-        run: node --test tests/pages.test.cjs
-
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        with:
-          path: _site
+    uses: ./.github/workflows/test.yml
+    with:
+      publish: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
