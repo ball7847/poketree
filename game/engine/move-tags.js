@@ -61,8 +61,16 @@
    }
    return Object.freeze(result);
  }
+ const typeCodes=[null,"normal","fighting","flying","poison","ground","rock","bug","ghost","steel",
+   "fire","water","grass","electric","psychic","ice","dragon","dark","fairy","???","stellar"];
+ const categoryCodes=[null,"physical","special","status"];
  function registry(raw){return Object.freeze(Object.fromEntries(Object.entries(raw).map(([id,m])=>{
    if(!/^(QM|SM)\d{6}$/.test(id))fail("기술 ID "+id);
+   const type=typeCodes[Number(id.slice(2,4))],category=categoryCodes[Number(id.slice(4,6))];
+   if(!type)fail("정의되지 않은 타입 코드: "+id);
+   if(!category)fail("정의되지 않은 공격 분류 코드: "+id);
+   if(type!==m.type)fail("타입 코드와 type 불일치: "+id);
+   if(category!==m.category)fail("공격 분류 코드와 category 불일치: "+id);
    return [id,Object.freeze({...compile(m),usage:id.startsWith("QM")?"quick":"strong"})];
  })));}
  window.PokeMoveTags=Object.freeze({names,has,compile,registry});

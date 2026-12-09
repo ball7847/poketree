@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 function boot(){
- const store=new Map();
- const ctx={window:{localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},addEventListener(){}},performance:{now:()=>0},Date,console,Set,Map,Math};
+ const store=require("./fixtures/memory-indexed-db.cjs")();
+ const ctx={window:{indexedDB:store,addEventListener(){}},performance:{now:()=>0},Date,console,Set,Map,Math};
  const context=vm.createContext(ctx);
  const scripts=["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"];
  for(const script of scripts){vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",script),"utf8"),context,{filename:script});if(script==="data/moves.js")require("./fixtures/retired-moves.cjs")(context);}
@@ -60,10 +60,12 @@ test("loot from expedition is credited only on recall, duplicate TMs excluded",(
  assert.equal(G.state.materials.ore,1);assert.equal(G.state.technicalMachines.includes("gust"),true);
  assert.equal(T.demoFind({actions:2,party:[{bag:[]}]}).startsWith("tm:gust"),false);
 });
-test("save/load restores learned skills and TM codex while excluding runtime combat",()=>{
- const {G,store}=boot(),T=G.techniques,u=G.state.roster[0],S=G.saveGame;
+test("save/load restores learned skills and TM codex while excluding runtime combat",async()=>{
+ const {G,store}=boot(),T=G.techniques,S=G.saveGame;
+ assert.equal(await S.ready,true);
+ const u=G.state.roster[0];
  T.discover("ore",4);T.unlock("gust");T.equip(u,null,1);
- assert.equal(S.save(),true);const saved=store.get("poketree-save-v1");
+ assert.equal(await S.save(),true);const saved=JSON.stringify(store.record("poketree-save-v1").payload);
  assert.ok(saved);
  G.state.materials.ore=0;G.state.technicalMachines=[];u.moves=["thunderbolt"];
  assert.equal(S.restore(JSON.parse(saved)),true);

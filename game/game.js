@@ -18,19 +18,24 @@
   function notificationRow(item) {
     return make("div","notification-row",item.time+"  "+item.message);
   }
-  // Append only new entries, even when the bounded log is full.
+  let lastLog=null,lastNotification=null;
+  // A batched update may represent multiple new records.
   function addLog() {
     const el=$("eventLog");
     if(state.log.length) {
-      el.prepend(logRow(state.log[0]));
+      const previous=state.log.indexOf(lastLog);
+      el.prepend(...state.log.slice(0,previous<0?undefined:previous).map(logRow));
+      lastLog=state.log[0];
       while(el.children.length>MAX_LOG)el.lastElementChild.remove();
     }
   }
   function addNotification() {
     const el=$("notifications");
-    if(state.notifications.length===1)el.replaceChildren();
+    if(!lastNotification)el.replaceChildren();
     if(state.notifications.length){
-      el.prepend(notificationRow(state.notifications[0]));
+      const previous=state.notifications.indexOf(lastNotification);
+      el.prepend(...state.notifications.slice(0,previous<0?undefined:previous).map(notificationRow));
+      lastNotification=state.notifications[0];
       while(el.children.length>30)el.lastElementChild.remove();
     }
   }
@@ -43,17 +48,23 @@
       b.classList.toggle("selected",Number(b.dataset.speed)===state.speedMs);
     });
   }
+  function updateSaveStatus(){
+    const message=G.saveGame.message;
+    G.text("saveStatus",message);
+    $("retrySave").hidden=G.saveGame.phase!=="failed";
+  }
   G.onChange((type,id)=>{
+    if(type==="saveStatus")updateSaveStatus();
     if(type==="log")addLog();
     if(type==="notification")addNotification();
     if(type==="expedition")updateActiveCount();
     if(type==="speed")updateSpeedButtons();
   });
   $("clearLog").addEventListener("click",()=>{
-    state.log.length=0; $("eventLog").replaceChildren();
+    lastLog=null;state.log.length=0; $("eventLog").replaceChildren();
   });
   $("clearNotifications").addEventListener("click",()=>{
-    state.notifications.length=0; 
+    lastNotification=null;state.notifications.length=0;
     $("notifications").textContent="아직 알림이 없습니다.";
   });
   document.querySelectorAll(".speed").forEach(button=>{
@@ -61,11 +72,17 @@
       G.exploration.setIntervalMs(Number(button.dataset.speed));
     });
   });
-  updateActiveCount();updateSpeedButtons();
-  // Crafting uses real elapsed wall time; safe to settle after tab inactivity.
-  setInterval(()=>G.tools?.advance(Date.now()),1000);
-  G.record(null,"PokeTree 탐험 프로토타입 시작 · 지역 카드를 눌러 탐험하세요.");
-  // Inactive-tab elapsed time is caught up in bounded batches by the engine.
-  // Closed-browser expedition persistence is not implemented by this change.
-  setInterval(()=>G.exploration.frame(performance.now()),100);
+  $("retrySave").addEventListener("click",()=>G.saveGame.save());
+  updateActiveCount();updateSpeedButtons();updateSaveStatus();
+  G.saveGame.ready.then(loaded=>{
+    if(!loaded)return;
+    for(const el of document.querySelectorAll(".app-shell > [inert]"))el.inert=false;
+    state.lastTime=performance.now();
+    // Crafting uses real elapsed wall time; safe to settle after tab inactivity.
+    setInterval(()=>G.tools?.advance(Date.now()),1000);
+    G.record(null,"PokeTree 탐험 프로토타입 시작 · 지역 카드를 눌러 탐험하세요.");
+    // Inactive-tab elapsed time is caught up in bounded batches by the engine.
+    // Closed-browser expedition persistence is not implemented by this change.
+    setInterval(()=>G.exploration.frame(performance.now()),100);
+  });
 })();

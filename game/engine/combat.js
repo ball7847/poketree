@@ -50,16 +50,16 @@
   }
   function faint(exp,u){
     if(u.side==="ally"){
-      u.experience=0;
+      if(u.experience!==0){u.experience=0;G.change("progression");}
       const losses=Math.floor(u.bag.length/2);
       for(let i=0;i<losses;i++)u.bag.splice(Math.floor(Math.random()*u.bag.length),1);
       record(exp,u.name+" 기절 · 전리품 "+losses+"개 손실");G.change("bags",exp.id);
     }else record(exp,u.name+" 기절");
   }
-  function handleFaint(exp,u,award){
+  function handleFaint(exp,u){
     if(u._faintedHandled)return;
     u._faintedHandled=true;faint(exp,u);
-    if(award&&u.side==="enemy")G.battleExperience.award(exp,u);
+    if(u.side==="enemy")G.battleExperience.award(exp,u);
   }
   function clear(exp){
     for(const u of [...exp.party,...exp.enemies])S.endBattle(u);
@@ -80,16 +80,16 @@
     victim.hp=Math.max(0,victim.hp-result.damage);
     if(actual>0)u.pp+=Pokemon.ppGain(u);
     record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")");
-    if(victim.hp===0)handleFaint(exp,victim,victim.side==="enemy");
+    if(victim.hp===0)handleFaint(exp,victim);
   }
   function finalize(exp){
-    if(!exp.enemies.some(alive))finish(exp);
-    else if(!exp.party.some(alive)){
+    if(!exp.party.some(alive)){
       clear(exp);exp.enemies=[];
       G.exploration.recall(exp.id,"파티 전멸 · 탐험 종료");
-    }
+    }else if(!exp.enemies.some(alive))finish(exp);
   }
   function step(exp){
+    if(exp.mode!=="combat")return;
     if(!exp.plans)beginRound(exp);
     // Fainted members need no extra timer turn.
     while(exp.turnIndex<exp.order.length&&!alive(exp.order[exp.turnIndex]))exp.turnIndex++;
@@ -121,14 +121,14 @@
       const amount=Damage.confusionDamage(unit);
       unit.hp=Math.max(0,unit.hp-amount);
       record(exp,unit.name+" 혼란 자해 · "+amount+" 피해");
-      if(unit.hp===0)handleFaint(exp,unit,false);
+      if(unit.hp===0)handleFaint(exp,unit);
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
       const plan=exp.plans.get(unit);
       if(plan&&(plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
         const withTarget=T.selectTarget(exp,unit,plan);
-        if(withTarget)M.execute(exp,unit,withTarget,(u,award)=>handleFaint(exp,u,award));
+        if(withTarget)M.execute(exp,unit,withTarget,u=>handleFaint(exp,u));
         else record(exp,unit.name+" · 대상 없음 · 행동 실패 (PP 유지)");
       }else fallbackAttack(exp,unit);
     }
@@ -144,14 +144,14 @@
       if(residual){
         member.hp=Math.max(0,member.hp-residual);
         record(exp,member.name+" 상태이상 피해 "+residual);
-        if(member.hp===0)handleFaint(exp,member,member.side==="enemy");
+        if(member.hp===0)handleFaint(exp,member);
       }
     }
     // The terrain/weather effects resolve before their duration decreases.
     for(const effect of S.fieldEndRound(exp)){
       const desc=effect.kind==="sandstorm"?"모래바람 피해":"그래스필드 회복";
       record(exp,effect.unit.name+" · "+desc+" "+effect.amount);
-      if(effect.unit.hp===0)handleFaint(exp,effect.unit,effect.unit.side==="enemy");
+      if(effect.unit.hp===0)handleFaint(exp,effect.unit);
     }
     for(const key of ["weather","terrain"]){
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}

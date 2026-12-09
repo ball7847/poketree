@@ -44,7 +44,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar" aria-label="게임 상단바">
+    <header inert class="topbar" aria-label="게임 상단바">
       <div class="resources" aria-label="보유 자원">
         <div class="resource"><span class="resource-symbol" aria-hidden="true">◉</span><span class="resource-label">돈</span><strong id="moneyValue">—</strong></div>
         <div class="resource"><span class="resource-symbol energy-symbol" aria-hidden="true">ϟ</span><span class="resource-label">에너지</span><strong id="energyValue">—</strong></div>
@@ -54,7 +54,9 @@
         <button id="openSettings" type="button" class="icon-button" aria-label="설정 열기" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/></svg></button>
       </div>
     </header>
-    <main id="mainContent" class="main-content">
+    <p id="saveStatus" class="hint" role="status">저장 데이터를 불러오는 중입니다.</p>
+    <button id="retrySave" class="secondary" type="button" hidden>저장 다시 시도</button>
+    <main inert id="mainContent" class="main-content">
       <section id="tab-village" class="tab-page" role="tabpanel" aria-labelledby="nav-village">
         <div class="page-heading"><h1>마을</h1><span class="tag">개발 중</span></div>
         <p class="notice"><strong>시연용 버전</strong> — 정식 자원·시설·생활 시스템은 아직 미구현입니다.</p>
@@ -83,7 +85,7 @@
         </section>
       </section>
     </main>
-    <nav class="bottom-nav" aria-label="하단 메뉴">
+    <nav inert class="bottom-nav" aria-label="하단 메뉴">
       <button id="nav-village" class="nav-button active" type="button" data-tab="village" aria-controls="tab-village" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-7h6v7"/></svg><span>마을</span></button>
       <button id="nav-pokemon" class="nav-button" type="button" data-tab="pokemon" aria-controls="tab-pokemon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="17" cy="8" r="1.2"/><path d="M7 16c0-3 3-5 5-5s5 2 5 5c0 3-2 4-5 3-3 1-5 0-5-3Z"/></svg><span>포켓몬</span></button>
       <button id="nav-exploration" class="nav-button" type="button" data-tab="exploration" aria-controls="tab-exploration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg><span>탐험</span></button>

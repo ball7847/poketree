@@ -58,26 +58,30 @@
    if(!item(id))return "unknown";
    return !materialsKnown(id)?"locked":maxCraft(id)>0?"available":"unavailable";
  }
- function running(){return state.toolQueue.find(x=>x.status==="working")||null;}
- function promote(){
-   if(running())return;
-   const next=state.toolQueue.find(x=>x.status==="waiting");
+ function running(model=state){return model.toolQueue.find(x=>x.status==="working")||null;}
+ function promote(model=state){
+   if(running(model))return;
+   const next=model.toolQueue.find(x=>x.status==="waiting");
    if(next)next.status="working";
  }
- function advance(now=Date.now()){
+ function advanceModel(model,now){
    if(!Number.isFinite(now))return;
-   if(!Number.isFinite(state.toolLastAt)){state.toolLastAt=now;return;}
-   let delta=Math.max(0,now-state.toolLastAt);
-   state.toolLastAt=Math.max(now,state.toolLastAt);
-   let changed=false;
-   promote();
+   if(!Number.isFinite(model.toolLastAt)){model.toolLastAt=now;return;}
+   let delta=Math.max(0,now-model.toolLastAt);
+   model.toolLastAt=Math.max(now,model.toolLastAt);
+   let change=null;
+   promote(model);
    while(delta>0){
-     const current=running();if(!current)break;
-     if(delta<current.remainingMs){current.remainingMs-=delta;delta=0;changed=true;break;}
+     const current=running(model);if(!current)break;
+     if(delta<current.remainingMs){current.remainingMs-=delta;delta=0;change ||= "toolProgress";break;}
      delta-=current.remainingMs;current.remainingMs=0;current.status="done";
-     changed=true;promote();
+     change="tools";promote(model);
    }
-   if(changed)G.change("tools");
+   return change;
+ }
+ function advance(now=Date.now()){
+   const change=advanceModel(state,now);
+   if(change)G.change(change);
  }
  function queue(id,count,now=Date.now()){
    advance(now);
@@ -108,7 +112,9 @@
    const i=state.toolQueue.findIndex(x=>x.uid===uid);
    if(i<0||state.toolQueue[i].status!=="done")return "수령 가능한 작업이 아닙니다.";
    const x=state.toolQueue[i];
-   if(!add(x.id,x.count))return "도구 수량 범위를 초과했습니다.";
+   const count=owned(x.id)+x.count;
+   if(!Number.isSafeInteger(count))return "도구 수량 범위를 초과했습니다.";
+   state.toolInventory[x.id]=count;
    state.toolQueue.splice(i,1);
    G.change("tools");return null;
  }
@@ -119,41 +125,50 @@
    for(const x of [...state.toolQueue])if(x.status==="done"&&claim(x.uid,now)===null)count++;
    return count;
  }
- function restore(raw,now=Date.now()){
-   const savedInv=raw?.toolInventory||{};
-   state.toolInventory=Object.fromEntries(Object.keys(data.items).map(id=>[id,isCount(savedInv[id])?savedInv[id]:0]));
-   for(const u of all()){
+ function prepareRestore(raw,roster,now=Date.now()){
+   const model={};
+   const savedInv=raw.toolInventory??{};
+   if(typeof savedInv!=="object"||Array.isArray(savedInv))throw Error("잘못된 도구 보유량");
+   model.toolInventory=Object.fromEntries(Object.keys(data.items).map(id=>{
+     const count=savedInv[id]??0;
+     if(!isCount(count))throw Error("잘못된 도구 보유량: "+id);
+     return [id,count];
+   }));
+   for(const u of roster){
      const saved=Array.isArray(u.toolSlots)?u.toolSlots.slice(0,2):[];
      const next=emptySlots();
      for(let i=0;i<2;i++)if(item(saved[i])&&saved[i]!==next[1-i]&&
-        all().filter(v=>v!==u).reduce((n,v)=>n+slots(v).filter(s=>s===saved[i]).length,0)+next.filter(s=>s===saved[i]).length<owned(saved[i])){
+        roster.filter(v=>v!==u).reduce((n,v)=>n+slots(v).filter(s=>s===saved[i]).length,0)+next.filter(s=>s===saved[i]).length<(model.toolInventory[saved[i]]||0)){
        next[i]=saved[i];
      }
      u.toolSlots=next;
      recalculate(u);
    }
    const maxCap=Number.isSafeInteger(raw?.toolQueueCapacity)&&raw.toolQueueCapacity>=3?raw.toolQueueCapacity:3;
-   state.toolQueueCapacity=maxCap;
-   const source=Array.isArray(raw?.toolQueue)?raw.toolQueue:[];
+   model.toolQueueCapacity=maxCap;
+   if(raw.toolQueue!==undefined&&!Array.isArray(raw.toolQueue))throw Error("잘못된 제작 대기열");
+   const source=raw.toolQueue||[];
    const ids=new Set();
-   state.toolQueue=[];
+   model.toolQueue=[];
    for(const q of source.slice(0,maxCap)){
+     if(!q||typeof q!=="object")throw Error("잘못된 제작 대기열 항목");
      if(!item(q.id)||!isCount(q.uid)||ids.has(q.uid)||!Number.isSafeInteger(q.count)||q.count<1||
        !Number.isSafeInteger(q.durationMs)||q.durationMs!==item(q.id).craftMs*q.count||
        !Number.isSafeInteger(q.remainingMs)||q.remainingMs<0||q.remainingMs>q.durationMs||
-       !["waiting","working","done"].includes(q.status))continue;
-     ids.add(q.uid);state.toolQueue.push({...q});
+       !["waiting","working","done"].includes(q.status))throw Error("잘못된 제작 작업");
+     ids.add(q.uid);model.toolQueue.push({...q});
    }
    // Normalize corrupt/old saves to exactly one active task; done slots stay complete.
    let seen=false;
-   for(const q of state.toolQueue)if(q.status==="working"){if(seen)q.status="waiting";else seen=true;}
-   state.toolNextId=Math.max(1,...ids)+1;
-   state.toolLastAt=Number.isFinite(raw?.toolLastAt)&&raw.toolLastAt>=0?raw.toolLastAt:now;
-   promote();advance(now);
+   for(const q of model.toolQueue)if(q.status==="working"){if(seen)q.status="waiting";else seen=true;}
+   model.toolNextId=Math.max(1,...ids)+1;
+   model.toolLastAt=Number.isFinite(raw?.toolLastAt)&&raw.toolLastAt>=0?raw.toolLastAt:now;
+   advanceModel(model,now);
+   return model;
  }
  function snapshot(){return {toolInventory:{...state.toolInventory},toolQueue:state.toolQueue.map(x=>({...x})),
    toolQueueCapacity:state.toolQueueCapacity,toolLastAt:state.toolLastAt};}
  state.toolInventory={};state.toolQueue=[];state.toolQueueCapacity=3;state.toolNextId=1;state.toolLastAt=Date.now();
  G.tools={data,slots,owned,equipped,available,canEdit,equip,add,collectLoot,modifiedStats,recalculate,
-   recipeStatus,materialsKnown,maxCraft,queue,advance,cancel,claim,claimAll,restore,snapshot,running};
+   recipeStatus,materialsKnown,maxCraft,queue,advance,cancel,claim,claimAll,prepareRestore,snapshot,running};
 })();

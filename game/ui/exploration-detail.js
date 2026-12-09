@@ -232,8 +232,8 @@
       $("detailEnemiesWrap").hidden=true;
       renderSlots();
     }else{
-      $set("detailLocation",G.place(exp).name);
-      $set("detailMessage",exp.mode==="error"?"오류로 이 지역의 탐험이 중지됐습니다. 포켓몬과 전리품은 유지됩니다. 후퇴할 수 있습니다.":exp.lastEvent);
+      $set("detailLocation",G.place(exp)?.name||"알 수 없는 세부지역");
+      $set("detailMessage",exp.mode==="error"?"탐험 중지 · "+exp.error+" · 후퇴할 수 있습니다.":exp.lastEvent);
       const modes={exploration:"탐험 중",combat:"전투 중",recovery:"전원 기절 · 회복 중",error:"오류 · 탐험 일시 중지"};
       $set("detailMode",modes[exp.mode]||"");
       reconcileRoster($("detailAllies"),exp.party);

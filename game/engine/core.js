@@ -83,8 +83,22 @@
     if (el && el.textContent !== str) el.textContent = str;
   }
   const listeners = new Set();
+  let changes=null;
   function change(type, regionId = null) {
+    if(changes){changes.set(JSON.stringify([type,regionId]),[type,regionId]);return;}
     listeners.forEach(fn => fn(type, regionId));
+  }
+  function batchChanges(run){
+    if(changes)return run();
+    const pending=changes=new Map();
+    try{return run();}
+    finally{
+      changes=null;
+      // A view failure must not interrupt the other regions or skip persisted changes.
+      for(const [type,id] of pending.values())for(const fn of listeners){
+        try{fn(type,id);}catch(e){console.error(e);}
+      }
+    }
   }
   function onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); }
   function record(exp, message) {
@@ -103,6 +117,6 @@
     if (state.notifications.length > 30) state.notifications.pop();
     change("notification");
   }
-  window.PokeTree = { db, $, state, choose, region, place, alive, text, change, onChange, record, notification,
+  window.PokeTree = { db, $, state, choose, region, place, alive, text, change, batchChanges, onChange, record, notification,
     validateData,Pokemon,Experience:window.PokeExperience,Damage:window.PokeDamage, DEMO: {recovery:8, bagCapacity:100} };
 })();
