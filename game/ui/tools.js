@@ -7,7 +7,10 @@
  const element=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const label=id=>T.data.items[id]?.name||id;
  let pendingCancel=null;
- const selectedQuantity=new Map();
+ const recipeRows=new Map(),queueRows=new Map();
+ const emptyRecipe=element("p","hint","조건에 해당하는 제작법이 없습니다.");
+ const emptySlots=[];
+ const text=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
  const fmt=ms=>{const sec=Math.ceil(ms/1000);return Math.floor(sec/3600)+"시간 "+Math.floor((sec%3600)/60)+"분 "+sec%60+"초";};
  function renderPokemon(unit){
    const root=$("pokemonToolSlots");root.replaceChildren();
@@ -32,60 +35,96 @@
    }
    G.text("pokemonToolMessage",T.canEdit(unit)||"");
  }
+ function makeRecipe(root,id,tool){
+   const row=element("div","technique-card");
+   const detail=element("small");
+   const controls=element("div","tool-recipe-controls");
+   const amount=element("input");
+   amount.type="number";amount.min="1";amount.step="1";amount.value="1";
+   amount.setAttribute("aria-label",tool.name+" 제작 수량");
+   const button=element("button","secondary","예약");
+   button.addEventListener("click",()=>{
+     const v=amount.valueAsNumber;
+     const count=Number.isFinite(v)?Math.max(1,Math.min(T.maxCraft(id),Math.floor(v))):1;
+     amount.value=String(count);
+     const error=T.queue(id,count);
+     G.text("toolMessage",error||tool.name+" × "+count+" 제작 예약");
+     render();
+   });
+   controls.append(amount,button);row.append(element("strong","",tool.name),detail,controls);
+   root.append(row);
+   return {row,detail,amount,button};
+ }
  function renderRecipes(){
-   const root=$("toolRecipes"),filter=$("toolFilter").value;root.replaceChildren();
+   const root=$("toolRecipes"),filter=$("toolFilter").value;
+   let visible=0;
    for(const [id,tool] of Object.entries(T.data.items)){
-     const status=T.recipeStatus(id);if(filter!=="all"&&filter!==status)continue;
-     const row=element("div","technique-card"),title=element("strong","",tool.name);
-     row.append(title);
-     const small=element("small","",Object.entries(tool.recipe).map(([mat,n])=>G.techniques.materialDisplay(mat)+" / 필요 "+n).join(" · ")+" · 1개 "+fmt(tool.craftMs));
-     row.append(small);
-     const controls=element("div","tool-recipe-controls");
-     const amount=element("input");amount.type="number";amount.min="1";amount.step="1";amount.setAttribute("aria-label",tool.name+" 제작 수량");
-     const max=T.maxCraft(id);amount.max=String(Math.max(1,max));
-     const quantity=Math.max(1,Math.min(max,selectedQuantity.get(id)||1));
-     selectedQuantity.set(id,quantity);amount.value=String(quantity);
-     const btn=element("button","secondary","예약");btn.disabled=status!=="available"||G.state.toolQueue.length>=G.state.toolQueueCapacity;
+     const status=T.recipeStatus(id);
+     let entry=recipeRows.get(id);
+     if(!entry){entry=makeRecipe(root,id,tool);recipeRows.set(id,entry);}
+     const {row,detail,amount,button}=entry;
+     row.hidden=filter!=="all"&&filter!==status;
+     if(!row.hidden)visible++;
+     text(detail,Object.entries(tool.recipe).map(([mat,n])=>G.techniques.materialDisplay(mat)+" / 필요 "+n).join(" · ")+" · 1개 "+fmt(tool.craftMs));
+     const max=String(Math.max(1,T.maxCraft(id)));
+     if(amount.max!==max)amount.max=max;
+     button.disabled=status!=="available"||G.state.toolQueue.length>=G.state.toolQueueCapacity;
      amount.disabled=status!=="available";
-     amount.addEventListener("input",()=>{
-       if(amount.value==="")return;
-       const v=Number(amount.value);
-       if(!Number.isFinite(v))amount.value="1";
-       else amount.value=String(Math.max(1,Math.min(max,Math.floor(v))));
-       selectedQuantity.set(id,Number(amount.value)||1);
-     });
-     btn.addEventListener("click",()=>{
-       const n=Math.max(1,Math.min(T.maxCraft(id),Math.floor(Number(amount.value)||1)));
-       selectedQuantity.set(id,n);
-       const err=T.queue(id,n);
-       G.text("toolMessage",err||tool.name+" × "+n+" 제작 예약");
-       render();
-     });
-     controls.append(amount,btn);row.append(controls);root.append(row);
    }
-   if(!root.children.length)root.append(element("p","hint","조건에 해당하는 제작법이 없습니다."));
+   if(!emptyRecipe.isConnected)root.append(emptyRecipe);
+   emptyRecipe.hidden=visible>0;
+ }
+ function renderProgress(){
+   const current=T.running();
+   G.text("toolTimeLeft",current?"남은 시간 "+fmt(current.remainingMs):"대기 중");
+   const fill=$("toolProgressFill");
+   const width=current?(100*(1-current.remainingMs/current.durationMs)).toFixed(2)+"%":"0%";
+   if(fill.style.width!==width)fill.style.width=width;
+   if(current){
+     const entry=queueRows.get(current.uid);
+     if(entry)text(entry.detail,"제작 중 · "+fmt(current.remainingMs));
+   }
+ }
+ function makeQueueRow(uid){
+   const button=element("button","tool-queue-row");
+   const title=element("strong"),detail=element("small");
+   button.append(title,detail);
+   button.addEventListener("click",()=>{
+     const q=G.state.toolQueue.find(job=>job.uid===uid);
+     if(!q)return;
+     if(q.status==="done"){const err=T.claim(uid);G.text("toolMessage",err||"수령 완료");render();return;}
+     pendingCancel=uid;
+     G.text("toolCancelText",label(q.id)+" × "+q.count+" 제작을 취소할까요? 재료는 100% 반환됩니다.");
+     G.uiNav.open("toolCancelDialog",button);
+   });
+   return {button,title,detail};
  }
  function renderQueue(){
-   const current=T.running();G.text("toolCapacity",G.state.toolQueue.length+" / "+G.state.toolQueueCapacity+"칸");
+   const current=T.running(),queue=G.state.toolQueue,capacity=G.state.toolQueueCapacity;
+   G.text("toolCapacity",queue.length+" / "+capacity+"칸");
    G.text("toolCurrent",current?label(current.id)+" × "+current.count+" 제작 중":"현재 제작 중인 작업 없음");
-   G.text("toolTimeLeft",current?"남은 시간 "+fmt(current.remainingMs):"대기 중");
-   $("toolProgressFill").style.width=current?(100*(1-current.remainingMs/current.durationMs)).toFixed(2)+"%":"0%";
-   const root=$("toolQueue");root.replaceChildren();
-   G.state.toolQueue.forEach((q,i)=>{
-     const button=element("button","tool-queue-row");
-     const status=q.status==="done"?"수령 가능":q.status==="working"?"제작 중 · "+fmt(q.remainingMs):"대기 중";
-     button.append(element("strong","",(i+1)+"번칸 · "+label(q.id)+" × "+q.count),element("small","",status));
-     button.addEventListener("click",()=>{
-       if(q.status==="done"){const err=T.claim(q.uid);G.text("toolMessage",err||"수령 완료");render();return;}
-       pendingCancel=q.uid;
-       G.text("toolCancelText",label(q.id)+" × "+q.count+" 제작을 취소할까요? 재료는 100% 반환됩니다.");
-       G.uiNav.open("toolCancelDialog",button);
-     });
-     root.append(button);
+   const root=$("toolQueue");
+   const present=new Set(queue.map(q=>q.uid));
+   for(const [uid,entry] of queueRows)if(!present.has(uid)){entry.button.remove();queueRows.delete(uid);}
+   queue.forEach((q,i)=>{
+     let entry=queueRows.get(q.uid);
+     if(!entry){entry=makeQueueRow(q.uid);queueRows.set(q.uid,entry);}
+     const {button,title,detail}=entry;
+     if(root.children[i]!==button)root.insertBefore(button,root.children[i]||null);
+     text(title,(i+1)+"번칸 · "+label(q.id)+" × "+q.count);
+     if(q.status!=="working")text(detail,q.status==="done"?"수령 가능":"대기 중");
    });
-   for(let i=G.state.toolQueue.length;i<G.state.toolQueueCapacity;i++)
-     root.append(element("div","tool-empty-slot",(i+1)+"번칸 · 비어 있음"));
-   $("toolClaimAll").disabled=!G.state.toolQueue.some(x=>x.status==="done");
+   const emptyCount=capacity-queue.length;
+   while(emptySlots.length>emptyCount)emptySlots.pop().remove();
+   for(let i=0;i<emptyCount;i++){
+     if(!emptySlots[i]){
+       const slot=element("div","tool-empty-slot");
+       emptySlots.push(slot);root.append(slot);
+     }
+     text(emptySlots[i],(queue.length+i+1)+"번칸 · 비어 있음");
+   }
+   $("toolClaimAll").disabled=!queue.some(x=>x.status==="done");
+   renderProgress();
  }
  function render(){renderQueue();renderRecipes();}
  $("openWorkshop").addEventListener("click",()=>{G.uiNav.open("toolDialog",$("openWorkshop"));T.advance(Date.now());render();});
@@ -97,8 +136,10 @@
    G.uiNav.close("toolCancelDialog");G.text("toolMessage",err||"제작 취소 · 재료 100% 반환");render();
  });
  $("toolCancelDialog").addEventListener("close",()=>{pendingCancel=null;});
- // Rebuild while open on progression changes; a clock refresh also updates remaining time.
- G.onChange(type=>{if(["tools","materials","roster"].includes(type)&&$("toolDialog").open)render();});
- setInterval(()=>{if($("toolDialog").open)renderQueue();},1000);
+ G.onChange(type=>{
+   if(!$("toolDialog").open)return;
+   if(type==="toolProgress")renderProgress();
+   if(["tools","materials"].includes(type))render();
+ });
  G.uiTools={renderPokemon,render};
 })();

@@ -109,6 +109,7 @@ function server(){
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),0);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
+  await require("./browser-audit.cjs")(browser,"http://127.0.0.1:"+srv.address().port+"/game/index.html");
  }finally{
    if(browser)await browser.close();
    await new Promise(resolve=>srv.close(resolve));

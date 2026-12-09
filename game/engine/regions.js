@@ -36,10 +36,14 @@
    G.change("regions",id);
    return true;
  }
+ function prepareRestore(unlocked,bosses){
+   const unlockedRegions=[...new Set([...initial,...(Array.isArray(unlocked)?unlocked:[]).filter(id=>!!db.regions[id])])];
+   const bossFirstWins=[...new Set((Array.isArray(bosses)?bosses:[]).filter(id=>!!db.regions[id]))];
+   return {unlockedRegions,bossFirstWins};
+ }
  function restore(unlocked,bosses){
-   state.unlockedRegions=[...new Set([...initial,...(Array.isArray(unlocked)?unlocked:[]).filter(id=>!!db.regions[id])])];
-   state.bossFirstWins=[...new Set((Array.isArray(bosses)?bosses:[]).filter(id=>!!db.regions[id]))];
+   Object.assign(state,prepareRestore(unlocked,bosses));
    G.change("regions");
  }
- G.regions={isUnlocked,isPlayable,steps,requirement,addStep,bossDefeated,restore};
+ G.regions={isUnlocked,isPlayable,steps,requirement,addStep,bossDefeated,restore,prepareRestore};
 })();

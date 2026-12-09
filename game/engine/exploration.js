@@ -41,7 +41,7 @@
     record(exp,reason+" · 남은 아이템 "+count+"개 귀환 수령");
     exp.mode="idle";exp.error=null;exp.party=[];exp.enemies=[];exp.locationId=null;
     exp.round=0;exp.order=[];exp.turnIndex=0;exp.steps=0;exp.remainingMs=state.speedMs;
-    G.change("expedition",id);G.change("roster");G.change("bags",id);
+    G.change("progression");G.change("expedition",id);G.change("roster");G.change("bags",id);
   }
   function explorationStep(exp) {
     // Noncombat turns decay ranks and battle-created field conditions.
@@ -50,6 +50,7 @@
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}
     }
     const loc=G.place(exp);
+    if(!loc)throw Error("존재하지 않는 세부지역: "+exp.locationId);
     const action=choose(loc.actions,item=>item.weight);
     if(action.type!=="encounter")G.regions.addStep(exp.id);
     switch(action.type) {
@@ -87,6 +88,9 @@
   // cap on the amount of progression an idle tab has earned.
   const MAX_TICKS_PER_FRAME=100;
   function frame(now) {
+    G.batchChanges(()=>advanceFrame(now));
+  }
+  function advanceFrame(now) {
     if(!Number.isFinite(now))return;
     const dt=Math.max(0,now-state.lastTime);state.lastTime=now;
     idleHealMs+=dt;
