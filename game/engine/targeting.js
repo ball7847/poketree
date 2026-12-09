@@ -39,7 +39,7 @@
     if(move.effect==="terrain")return round+fieldPoints(exp.terrain,move.terrain);
     if(move.effect==="status")return statusPoints(target);
     if(move.category==="status")return 0;
-    const multiplier=window.PokeDamage.effectiveness(move.type,target);
+    const multiplier=move.damageType==="fixed"?1:window.PokeDamage.effectiveness(move.type,target);
     const type=multiplier===0?-4:multiplier===.25?-2:multiplier===.5?-1:multiplier===2?1:multiplier>=4?2:0;
     return type+(unit.side!==target.side?enemyHpPoints(target):0);
   }

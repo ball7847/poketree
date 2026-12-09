@@ -1,4 +1,4 @@
-/* Damage supports normal attacks and original-type physical/special moves.
+/* Damage supports physical, special and unmodified fixed damage.
  * PokeTree-specific per-modifier flooring remains unchanged.
  */
 (() => {
@@ -17,19 +17,36 @@
     if(weather?.kind==="snow"&&category==="physical"&&defenderTypes.includes("ice"))return 1.5;
     return 1;
   }
+  function fixedAmount(amount){
+    if(!Number.isSafeInteger(amount)||amount<0)throw Error("고정 피해량 오류");
+    return amount;
+  }
+  function fixedValue(attacker,defender,spec){
+    const formula=window.PokeMoveTags.fixedSpec(spec);
+    if(formula.source==="constant")return fixedAmount(formula.amount);
+    const value=formula.source==="attackerLevel"?attacker.level:formula.source==="targetHp"?defender.hp:defender.maxHp;
+    fixedAmount(value);
+    // Integer ratio with explicit optional minimum; no implicit damage modifiers.
+    const scaled=BigInt(value)*BigInt(formula.numerator)/BigInt(formula.denominator);
+    if(scaled>BigInt(Number.MAX_SAFE_INTEGER))throw Error("고정 피해량 범위 오류");
+    return fixedAmount(Math.max(formula.minimum??0,Number(scaled)));
+  }
   function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null}={}){
-    if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
     const category=move?.category||P.attackCategory(attacker);
-    if(!["physical","special"].includes(category))throw Error("피해 기술 분류 오류");
-    const aKey=category==="physical"?"attack":"spAttack",dKey=category==="physical"?"defense":"spDefense";
+    const damageType=move?.damageType??category;
+    if(damageType==="fixed")return {damage:fixedValue(attacker,defender,move.fixedDamage),
+      category,damageType,type:move.type,stab:1,effectiveness:1,critical:false,random:null};
+    if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
+    if(!["physical","special"].includes(damageType))throw Error("피해 유형 오류");
+    const aKey=damageType==="physical"?"attack":"spAttack",dKey=damageType==="physical"?"defense":"spDefense";
     const aRank=rankAttack??attacker.battleStatus?.ranks?.[aKey]??0,dRank=rankDefense??defender.battleStatus?.ranks?.[dKey]??0;
     const atkRank=critical&&aRank<0?0:aRank;
     const defRank=critical&&dRank>0?0:dRank;
     let attack=Math.max(1,Math.floor(attacker[aKey]*rankFactor(atkRank)));
-    if(category==="physical"&&attacker.battleStatus?.major?.kind==="burn")attack=Math.max(1,Math.floor(attack*.5));
+    if(damageType==="physical"&&attacker.battleStatus?.major?.kind==="burn")attack=Math.max(1,Math.floor(attack*.5));
     let defense=Math.max(1,Math.floor(defender[dKey]*rankFactor(defRank)));
     const defendingTypes=P.template(defender.species,defender.form).form.types;
-    defense=Math.max(1,Math.floor(defense*weatherDefenseMultiplier(weather,category,defendingTypes)));
+    defense=Math.max(1,Math.floor(defense*weatherDefenseMultiplier(weather,damageType,defendingTypes)));
     const isBasicAttack=move===null;
     const type=isBasicAttack?P.normalAttackType(attacker):move.type;
     const types=P.template(attacker.species,attacker.form).form.types;
@@ -40,7 +57,7 @@
     if(!Number.isSafeInteger(power)||power<=0)throw Error("위력 정보 오류");
     const levelTerm=Math.floor(2*attacker.level/5)+2;
     const base=Math.floor(Math.floor(levelTerm*power*attack/defense)/50)+2;
-    if(eff===0)return {damage:0,category,type,stab,effectiveness:eff,critical,random};
+    if(eff===0)return {damage:0,category,damageType,type,stab,effectiveness:eff,critical,random};
     let damage=base;
     if(critical)damage=Math.floor(damage*1.5);
     damage=Math.floor(damage*random/100);
@@ -62,10 +79,11 @@
     for(const defendingType of defendingTypes)
       damage=Math.floor(damage*(chart[type]?.[defendingType]??1));
     damage=Math.max(1,damage);
-    return {damage,category,type,stab,effectiveness:eff,critical,random};
+    return {damage,category,damageType,type,stab,effectiveness:eff,critical,random};
   }
   function criticalChance(rank=0){return [.05,.125,.5,1][Math.min(3,Math.max(0,rank))];}
   function roll(attacker,defender,options={}){
+    if(options.move?.damageType==="fixed")return compute(attacker,defender,options);
     const rng=options.rng||Math.random;
     const forced=options.move?.criticalAlways===true||options.move?.criticalAgainstTypes?.some(t=>P.template(defender.species,defender.form).form.types.includes(t))===true;
     const critical=forced||rng()<criticalChance(options.move?.criticalRankBonus??0);
@@ -80,5 +98,5 @@
     const base=Math.floor(Math.floor(lvl*40*atk/def)/50)+2;
     return Math.max(1,Math.floor(base*(85+Math.floor(rng()*16))/100));
   }
-  window.PokeDamage=Object.freeze({compute,roll,criticalChance,effectiveness,confusionDamage,weatherDefenseMultiplier});
+  window.PokeDamage=Object.freeze({compute,roll,criticalChance,effectiveness,confusionDamage,weatherDefenseMultiplier,fixedAmount});
 })();
