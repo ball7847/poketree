@@ -8,7 +8,7 @@
  const unique=ids=>[...new Set(ids)];
  const custom=window.POKE_MOVE_CUSTOM_MAP||{};
  // The source IDs are preserved for save compatibility; approved PokeTree IDs
- // become available whenever the corresponding original move is learnable.
+ // become available whenever the corresponding original move is learnable. The current registry and alias map start empty.
  const withCustom=ids=>unique(ids.flatMap(id=>custom[id]?[id,custom[id]]:[id]));
  const knownMove=id=>!!(source.moves[id]||moves[id]);
  const executable=id=>!!moves[id];
@@ -42,7 +42,7 @@
  function learn(unit,id){
    if(!knownMove(id))return "존재하지 않는 기술입니다.";
    initialize(unit);
-   // An original TM additionally teaches its executable PokeTree M counterpart.
+   // An original TM additionally teaches its executable PokeTree QM/SM counterpart.
    // The original source ID is retained in the learning history.
    const granted=withCustom([id]);
    if(granted.every(move=>unit.learnedMoves.includes(move)))return null;

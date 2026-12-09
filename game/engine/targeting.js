@@ -1,4 +1,4 @@
-/* TP scores move selection at round start; targets are chosen only at acting time. */
+/* Live combat uses TP only for personal-turn target selection. Historical move-choice helpers are retained for isolated regression tests; combat never calls them. */
 (() => {
   "use strict";
   function healPoints(u){

@@ -28,7 +28,7 @@ function boot(){
   const context=vm.createContext(ctx);
   for(const name of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
     vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",name),"utf8"),context,{filename:name});
-    if(name==="data/moves.js")ctx.window.POKE_MOVES=Object.freeze({...ctx.window.POKE_MOVES,...legacyFixtures});
+    if(name==="data/moves.js"){require("./fixtures/retired-moves.cjs")(context);ctx.window.POKE_MOVES=Object.freeze({...ctx.window.POKE_MOVES,...legacyFixtures});}
   }
   return {G:ctx.window.PokeTree,ctx};
 }
@@ -848,11 +848,10 @@ test("target weights square positives, retain highest original fallback and draw
  assert.deepEqual([...plan.targetIds],[e.id,b.id]);
  b.hp=0;e.hp=0;assert.deepEqual([...T.selectTarget(exp,a,{move:double},()=>.99).targetIds],[f.id]);
 });
-test("round-start TP uses actual round number, not previous round",()=>{
+test("round-start fixed quick action has no TP move-selection score",()=>{
  const {G,ctx}=boot(),T=ctx.window.PokeTargeting;
  G.exploration.start("windy",["partner1"]);const exp=G.state.regions.windy,u=exp.party[0];
  u.moves=["QM120301"];u.pp=100;
  G.combat.start(exp);
- assert.equal(exp.round,1);assert.equal(exp.plans.get(u).score,T.points(u,ctx.window.POKE_MOVES.QM120301,u,{round:1}));
- assert.equal(exp.plans.get(u).score,6);
+ assert.equal(exp.round,1);assert.equal(exp.plans.get(u).moveId,"QM120301");assert.equal(Object.hasOwn(exp.plans.get(u),"score"),false);
 });

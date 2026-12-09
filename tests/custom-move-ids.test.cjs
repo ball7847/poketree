@@ -1,13 +1,14 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-function boot(){
+function boot(fixture=true){
   const ctx={window:{},performance:{now:()=>0},Date,console,Set,Map,Math};
   const cx=vm.createContext(ctx);
   for(const p of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
     vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});
+    if(fixture&&p==="data/moves.js")require("./fixtures/retired-moves.cjs")(cx);
   }
   return {G:ctx.window.PokeTree,W:ctx.window};
 }
-test("ten custom moves are the ONLY executable IDs with approved stats/tags",()=>{
+test("historical test fixtures compile with their sample stats/tags",()=>{
  const {W}=boot();
  assert.equal(Object.keys(W.POKE_MOVES).length,10);
  assert.equal(W.POKE_MOVES["giga-drain"],undefined);
@@ -80,7 +81,7 @@ test("removed original move effects remain in learnsets but cannot be equipped o
  assert.deepEqual([...after.moves],[]);
  assert.equal(after.level,unit.level);
 });
-test("all demo starter moves are user-approved M IDs",()=>{
+test("fixture starter moves use valid registered test IDs",()=>{
  const {G,W}=boot();
  assert.equal(Object.keys(W.POKE_MOVES).length,10);
  for(const u of G.state.roster)for(const id of u.moves)if(id!==null)assert.ok(Object.hasOwn(W.POKE_MOVES,id));
@@ -299,13 +300,12 @@ test("expanded tags reject missing or multiple target tags and malformed hit/cri
  for(const bad of [{...r,tags:["접촉"]},{...r,tags:["자신","단일-적1체"]},{...r,tags:["연속","단일-적1체"],hits:{mode:"random",min:1,max:5}},{...r,tags:["급소","단일-적1체"],critical:{mode:"rank",bonus:2}}])assert.throws(()=>T.compile(bad),/기술 태그 오류/);
 });
 
-test("quick/strong slots, legacy save migration and first-round precedence",()=>{
+test("quick/strong slots and first-round precedence with isolated fixtures",()=>{
  const {G,W}=boot(),T=G.techniques,u=G.state.roster[0];
  assert.equal(T.learn(u,"SM010101"),null);
  assert.equal(T.equip(u,"SM010101",1),null);
  assert.match(T.equip(u,"SM010101",0),/슬롯 구분/);
- const raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));raw.version=1;
- raw.roster[0].moves=["M010101","M010104"];raw.roster[0].learnedMoves=["M010101","M010104"];
+ const raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
  assert.equal(G.saveGame.restore(raw),true);
  const a=G.state.roster[0];assert.deepEqual([...a.moves],["QM010104","SM010101"]);
  assert.ok(a.learnedMoves.includes("QM010104")&&a.learnedMoves.includes("SM010101"));
@@ -316,5 +316,44 @@ test("quick/strong slots, legacy save migration and first-round precedence",()=>
  const old=Math.random;try{Math.random=()=>.5;G.combat.step(exp);assert.equal(a.pp,150);
  let n=0;while(exp.round===1&&n++<20)G.combat.step(exp);
  assert.equal(exp.plans.get(a).moveId,"SM010101");assert.equal(a.pp,50);
+ }finally{Math.random=old;}
+});
+
+test("shipped registry, aliases and starter loadouts are empty; originals remain",()=>{
+ const {G,W}=boot(false);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,0);
+ assert.equal(Object.keys(W.POKE_MOVES).length,0);
+ assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
+ assert.equal(G.techniques.imported.stats.moves,937);
+ for(const u of G.state.roster){assert.equal(u.moves.length,0);assert.ok(u.learnedMoves.every(id=>!!G.techniques.imported.moves[id]));}
+ assert.equal(G.techniques.executable("QM010104"),false);
+ assert.equal(G.techniques.executable("SM010101"),false);
+});
+test("v1/v2 saves drop retired equipment and custom IDs, retain raw learning and progression",()=>{
+ for(const version of [1,2]){
+ const {G}=boot(false),raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));raw.version=version;
+ raw.roster[0].learnedMoves.push("giga-drain","M010104","QM010104");
+ raw.roster[0].moves=version===1?["M010104","M010101"]:["QM010104","SM010101"];
+ raw.roster[0].nickname="keep";
+ assert.equal(G.saveGame.restore(raw),true);
+ const a=G.state.roster[0];assert.equal(a.moves.length,0);assert.equal(a.nickname,"keep");assert.ok(a.learnedMoves.includes("giga-drain"));assert.ok(!a.learnedMoves.some(id=>/^(M|QM|SM)\d{6}$/.test(id)));
+ assert.equal(G.saveGame.snapshot().version,3);
+ }
+});
+test("empty registry: both sides use basic attacks, even with PP above 100",()=>{
+ const {G}=boot(false);G.exploration.start("windy",["partner1"]);const e=G.state.regions.windy;G.combat.start(e);
+ const a=e.party[0];a.pp=150;for(const b of e.enemies){b.hp=b.maxHp=10000;b.pp=150;}
+ assert.ok([...e.plans.values()].every(x=>x===null));
+ const first=e.order[0],before=first.pp,count=first.normalAttackCount;
+ G.combat.step(e);assert.equal(first.normalAttackCount,count+1);assert.equal(first.pp,before+G.Pokemon.ppGain(first));
+});
+test("opening interruption is permanent for encounter; next round uses strong slot",()=>{
+ const {G,W}=boot(),a=G.state.roster[0];G.techniques.learn(a,"SM010101");G.techniques.equip(a,"SM010101",1);
+ G.exploration.start("windy",[a.id]);a.pp=150;const e=G.state.regions.windy;G.combat.start(e);
+ for(const b of e.enemies){b.hp=b.maxHp=10000;b.attack=1;b.spAttack=1;}
+ W.PokeBattleStatus.inflict(a,"paralysis");
+ const old=Math.random;try{Math.random=()=>0;G.combat.step(e);assert.equal(a.pp,150);assert.equal(a.normalAttackCount,0);assert.ok(!e.logs.some(l=>l.message.includes("속공 사용")));
+ let n=0;while(e.round===1&&e.turnIndex<e.order.length&&n++<20)G.combat.step(e);
+ Math.random=()=>.9;G.combat.step(e);assert.equal(e.round,2);assert.equal(e.plans.get(a).moveId,"SM010101");assert.ok(!e.logs.some(l=>l.message.includes("속공 사용")));
  }finally{Math.random=old;}
 });

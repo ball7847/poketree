@@ -14,7 +14,7 @@
     const id=exp.round===1&&quick?quick:u.pp>=100?strong:null;
     const move=window.POKE_MOVES[id];
     if(!move)return null;
-    return {moveId:id,move,score:Math.max(0,...T.candidates(exp,u,move).map(target=>T.points(u,move,target,exp)))};
+    return {moveId:id,move};
   }
   function beginRound(exp){
     const members=[...exp.party,...exp.enemies].filter(alive);
@@ -27,9 +27,9 @@
     exp.roundMoves=new Map(members.map(u=>[u,[...(u.moves||[])]]));
     exp.tiebreak=new Map(members.map(u=>[u,Math.random()]));
     exp.speeds=new Map(members.map(u=>[u,speed(u)])); // fixed for this round
-    exp.round++; // TP must see the new battle round before move selection.
+    exp.round++; // Opening move eligibility is strictly round one.
     for(const u of members){
-      // Select the move by its current best TP; do not reserve a target.
+      // Fixed action precedence only; TP is evaluated at the personal turn.
       exp.plans.set(u,actionPlan(exp,u));
     }
     exp.order=members;sortRemaining(exp);exp.turnIndex=0;
@@ -94,24 +94,25 @@
     // Fainted members need no extra timer turn.
     while(exp.turnIndex<exp.order.length&&!alive(exp.order[exp.turnIndex]))exp.turnIndex++;
     if(exp.turnIndex>=exp.order.length)beginRound(exp);
-    // Revalidate before acting: a move's PP may have changed while waiting.
-    // Reordering never draws fresh tie-breakers; already-acted members stay
-    // excluded, even when the actor's position moves earlier or later.
-    let guard=exp.order.length+1;
-    while(guard-->0){
-      const u=exp.order[exp.turnIndex];
-      if(!u||!alive(u)){exp.turnIndex++;continue;}
+    // Revalidate every remaining actor, not just the next one. A PP gain or
+    // loss can change a strong move's priority before its personal turn.
+    // Opening moves are fixed and PP independent; no late opening selection.
+    const done=exp.order.slice(0,exp.turnIndex);
+    const pending=exp.order.slice(exp.turnIndex).filter(alive);
+    let changed=false;
+    for(const u of pending){
       const initial=exp.plans.get(u);
       if(initial&&initial.move.usage!=="quick"&&u.pp<100){
-        exp.plans.set(u,null);
-        // Remove already fainted entries before reordering. Otherwise a dead
-        // priority holder can occupy the next slot and waste a timer tick.
-        const pending=exp.order.slice(exp.turnIndex).filter(alive);
-        const saved=exp.order.slice(0,exp.turnIndex);
-        exp.order=pending;sortRemaining(exp);exp.order=saved.concat(exp.order);
-        if(exp.order[exp.turnIndex]!==u){record(exp,u.name+" PP 부족 · 행동 순서 재계산");continue;}
+        exp.plans.set(u,null);changed=true;
+      }else if(!initial&&u.pp>=100){
+        const id=exp.roundMoves.get(u)?.[1],move=window.POKE_MOVES[id];
+        if(move?.usage==="strong"){exp.plans.set(u,{moveId:id,move});changed=true;}
       }
-      break;
+    }
+    if(changed){
+      const next=exp.order[exp.turnIndex];
+      exp.order=pending;sortRemaining(exp);exp.order=done.concat(exp.order);
+      if(exp.order[exp.turnIndex]!==next)record(exp,"PP 변화 · 행동 순서 재계산");
     }
     const unit=exp.order[exp.turnIndex++];
     if(!unit||!alive(unit))return;
@@ -123,9 +124,7 @@
       if(unit.hp===0)handleFaint(exp,unit,false);
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
-      let plan=exp.plans.get(unit);
-      if(!plan&&unit.pp>=100)
-        plan=actionPlan(exp,unit); // PP recovered; original round loadout only.
+      const plan=exp.plans.get(unit);
       if(plan&&(plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
         const withTarget=T.selectTarget(exp,unit,plan);

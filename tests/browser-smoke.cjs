@@ -76,13 +76,13 @@ function server(){
   assert.equal(equipped,"training-band");
   await page.waitForFunction(()=>!document.getElementById("warehouseDialog").open);
   assert.equal(await page.locator("#pokemonDetailDialog").evaluate(x=>x.open),true);
-  // Real UI: the starter's approved Quick Attack can be unequipped and restored.
-  const slot=page.locator("#pokemonMoveSlots select").first();
-  assert.equal(await slot.inputValue(),"QM010104");
-  await slot.selectOption("");
-  assert.equal(await page.evaluate(()=>window.PokeTree.state.roster[0].moves[0]),undefined);
-  await slot.selectOption("QM010104");
-  assert.equal(await page.evaluate(()=>window.PokeTree.state.roster[0].moves[0]),"QM010104");
+  // Real UI: both slots are empty and no retired skills can be selected.
+  const slots=page.locator("#pokemonMoveSlots select");
+  assert.equal(await slots.count(),2);
+  for(let i=0;i<2;i++){
+    assert.equal(await slots.nth(i).inputValue(),"");
+    assert.equal(await slots.nth(i).locator("option").count(),1);
+  }
   await page.locator("#pokemonDetailDialog [data-close-dialog]").first().click();
   // Workshop > queue > cancellation confirmation > full material refund.
   await page.locator("#nav-village").click();
@@ -97,7 +97,7 @@ function server(){
   await page.locator("#toolCancelYes").click();
   assert.equal(await page.evaluate(()=>window.PokeTree.state.toolQueue.length),0);
   assert.equal(await page.evaluate(()=>window.PokeTree.state.materials.ore),prev);
-  // Real browser combat: one approved move, with no old 13-move registrations.
+  // Real browser combat: basic attacks with empty executable registry.
   await page.evaluate(()=>{
     const G=window.PokeTree;
     G.exploration.start("windy",["partner1"]);
@@ -106,9 +106,9 @@ function server(){
     exp.party[0].pp=200;
     G.combat.step(exp);
   });
-  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),10);
+  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),0);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
-  console.log("Chromium smoke: inventory, Pokémon equipment, approved move slots and combat PASS");
+  console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
  }finally{
    if(browser)await browser.close();
    await new Promise(resolve=>srv.close(resolve));

@@ -3,7 +3,7 @@
  */
 (() => {
  "use strict";
- const G=window.PokeTree,KEY="poketree-save-v1",VERSION=2;
+ const G=window.PokeTree,KEY="poketree-save-v1",VERSION=3;
  let storage;
  try {storage=window.localStorage;}catch(e){storage=null;}
  const allowed=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
@@ -16,13 +16,16 @@
    materials:{...G.state.materials},collected:[...G.state.collected],unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],...G.tools.snapshot()};
  }
  function restore(raw){
-   if(!raw||![1,VERSION].includes(raw.version)||!Array.isArray(raw.roster))return false;
+   if(!raw||![1,2,VERSION].includes(raw.version)||!Array.isArray(raw.roster))return false;
    const T=G.techniques,P=G.Pokemon;
    const rebuilt=[];
    for(const entry of raw.roster){
      if(!G.db.species[entry.species]||!entry.id||rebuilt.some(u=>u.id===entry.id))return false;
-     const learned=allowed([...(Array.isArray(entry.learnedMoves)?entry.learnedMoves:[]),...(Array.isArray(entry.moves)?entry.moves:[])].map(id=>window.PokeMoveSlots.canonical(id)),id=>T.knownMove(id));
-     const moves=raw.version===1?window.PokeMoveSlots.migrate(Array.isArray(entry.moves)?entry.moves:[]):(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
+     // v1/v2 executable IDs are retired, even if the same ID is reused later.
+     // Preserve only original source learning history and other progression.
+     const previous=[...(Array.isArray(entry.learnedMoves)?entry.learnedMoves:[]),...(Array.isArray(entry.moves)?entry.moves:[])];
+     const learned=allowed(previous,id=>raw.version<3?!!T.imported.moves[id]:T.knownMove(id));
+     const moves=raw.version<3?[]:(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
      while(moves.length&&moves[moves.length-1]===null)moves.pop();
      const unit=P.create({...entry,learnedMoves:learned,moves,toolSlots:[null,null],side:"ally"});
      unit.toolSlots=Array.isArray(entry.toolSlots)?entry.toolSlots.slice(0,2):[null,null];
@@ -49,7 +52,7 @@
  }
  function load(){
    if(!storage)return false;
-   try{const raw=storage.getItem(KEY);return raw?restore(JSON.parse(raw)):false;}catch(e){return false;}
+   try{const raw=storage.getItem(KEY);if(!raw)return false;const parsed=JSON.parse(raw);const ok=restore(parsed);if(ok&&parsed.version<VERSION)save();return ok;}catch(e){return false;}
  }
  function save(){
    if(!storage)return false;
