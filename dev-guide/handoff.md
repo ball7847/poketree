@@ -8,6 +8,13 @@
 - 설치는 `npm ci`, 전체 검증은 `npm run verify`로 실행한다. 명령·환경·이전 빌드 고정 기준은 [테스트 안내](../tests/README.md)를 따른다.
 - GitHub Actions는 한 번 검증한 Pages 아티팩트를 게시한다. 이전 개발 및 배포 이력은 아래 체크포인트에 보존한다.
 
+## 최신 개발 체크포인트 · 개발 도구 표준화
+
+- [PR #3](https://github.com/ball7847/poketree/pull/3)과 [PR #4](https://github.com/ball7847/poketree/pull/4)에서 개발 의존성, 루프백 서버, 공통 검증·배포 흐름을 정리했다. Node 22.22.3과 Playwright 1.58.2를 기준으로 `npm ci` 및 `npm run verify`를 사용한다. 구체적인 명령은 [테스트 안내](../tests/README.md)에 유지한다.
+- 기존 173개와 개발 도구 2개를 포함한 Node 175개 및 Chromium 회귀가 통과했다. 고정 이전 빌드 `96ca271`과 최신 빌드를 같은 출처에서 실행해 저장 이전과 기존 키에 대한 이전 탭 쓰기 격리를 확인했다. 개발 서버와 Pages 미리보기에서 HTTP 200 및 탐험 카드 6개를 확인했다.
+- CI는 전체 검증에서 Pages를 한 번 빌드하고 그 아티팩트를 게시한다. 문서 전용 변경은 엔진·Pages·공개 검증 스크립트 테스트를 수행한 뒤 동일한 공개 검사까지 통과해야 한다. 병합·정식 배포 및 공개 주소의 HTTP 200과 SHA 일치를 확인한 코드 기준은 `47c1948d6bdb92ebb26d14897a846f9dcd6eac49`이다. [통합 검증 및 배포](https://github.com/ball7847/poketree/actions/runs/48230420259)
+- 도구 변경으로 실행된 자동 수집이 원본 manifest의 JSON 키 순서를 변경했으나 PR #4에서 기존 바이트로 복원했다. 작성형 워크플로는 자체 YAML 편집만으로 실행되지 않으며 수동 실행과 실제 입력 변경 트리거를 유지한다. 감사 보고서의 사람이 작성한 주석도 갱신 시 보존한다. 게임 코드·저장 구조·게임 데이터는 기준 커밋과 동일하며, 실행 기술 레지스트리는 0개다.
+
 ## 최신 운영 체크포인트 · GitHub Actions 단일 게시
 
 - GitHub Pages 소스는 **GitHub Actions**다. PR #2를 `main`에 병합한 커밋은 `f8c418a7ae1de04c546df752743fd8f4ba5745ea`다. 검증한 `github-pages` 아티팩트를 배포 단계에서 그대로 사용한다. 정식 배포는 `main`에서만 실행한다. [PR #2](https://github.com/ball7847/poketree/pull/2)
