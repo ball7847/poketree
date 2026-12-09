@@ -2,7 +2,14 @@
 
 > 최상단의 운영 검증 결과와 현재 저장·전투 규칙을 우선 적용한다. 아래 체크포인트에는 개발 및 배포 이력이 포함된다.
 
-## 안정화 인수인계 · 2026-12-09
+## 최신 운영 체크포인트 · GitHub Actions 단일 게시
+
+- GitHub Pages 소스는 **GitHub Actions**다. PR #2를 `main`에 병합한 커밋은 `f8c418a7ae1de04c546df752743fd8f4ba5745ea`다. 검증한 `github-pages` 아티팩트를 배포 단계에서 그대로 사용한다. 정식 배포는 `main`에서만 실행한다. [PR #2](https://github.com/ball7847/poketree/pull/2)
+- 배포 후 공개 루트와 `game/`, 주요 정적 파일, 기존 한국어 주소 `게임/index.html` 및 `deploy-revision.txt`의 HTTP 200을 확인한다. 리비전 파일 본문은 배포 실행의 전체 커밋 SHA와 일치해야 한다. PR #2 병합 후 정식 배포에서 이 검사를 통과했다. [정식 배포](https://github.com/ball7847/poketree/actions/runs/48227443076)
+- 로컬 Node 테스트 173/173과 Chromium 스모크·저장 회귀를 통과했다. PR의 엔진 CI와 Pages 아티팩트 검사, 병합 커밋의 엔진 CI도 성공했다. 게임 코드·데이터·저장 형식은 이 운영 변경에 포함되지 않았다. [PR 엔진 CI](https://github.com/ball7847/poketree/actions/runs/48226799530) · [PR Pages 검사](https://github.com/ball7847/poketree/actions/runs/48226799506) · [병합 엔진 CI](https://github.com/ball7847/poketree/actions/runs/48227442937)
+- 다음 작업은 최신 `main`에서 시작한다. 운영 상태를 확인할 때는 최신 `main`의 Pages 실행과 해당 실행의 `Verify public URLs and deployed revision` 결과를 확인한다. 다음 절의 브랜치 게시 충돌과 공개 검사 실패는 전환 전 이력이다.
+
+## 배포 전환 이전 안정화 이력 · 2026-12-09
 
 - PR #1은 12:50 KST에 `main`에 병합됐다. 병합 및 안정화 게임 코드 기준은 `a0d2800995885c90d0117cb153e3b5354ce57d68`이다. 병합 커밋의 파일 트리는 작업 브랜치의 검증 커밋 `db214c698e8b03185f14a507d67faa30d089dbf8`와 일치했다. [PR #1](https://github.com/ball7847/poketree/pull/1)
 - 엔진 테스트 #48223967809 성공. 전체 Node 테스트 단계와 Chromium 스모크 단계의 성공을 확인했다. 이전 검증 환경에서 실행한 Node 테스트는 169/169였다. [엔진 테스트](https://github.com/ball7847/poketree/actions/runs/48223967809)
