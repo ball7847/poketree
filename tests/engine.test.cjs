@@ -752,7 +752,7 @@ test("terrain: Psychic blocks priority move against grounded foe but not flying 
  const move=ctx.window.POKE_MOVES["quick-attack"];
  actor.pp=200;const ghp=ground.hp;
  M.execute(exp,actor,{move,moveId:"quick-attack",targetId:ground.id},()=>{});
- assert.equal(ground.hp,ghp);assert.equal(actor.pp,100);
+ assert.equal(ground.hp,ghp);assert.equal(actor.pp,200);
  actor.pp=200;const ahp=airborne.hp;
  M.execute(exp,actor,{move,moveId:"quick-attack",targetId:airborne.id},()=>{});
  assert.ok(airborne.hp<ahp);

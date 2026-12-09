@@ -217,7 +217,7 @@ test("ally confusion applies faint penalty and no enemy experience",()=>{
  assert.equal(ally.experience,0);assert.equal(enemy.experience,0);assert.equal(exp.wins,0);
 });
 
-test("registry checks both ID fields, special type codes, and preserves tag checks and empty live registry",()=>{
+test("registry checks both ID fields, special type codes, and preserves tag checks and approved live registry",()=>{
  const {W}=boot();
  const {registry}=W.PokeMoveTags;
  const raw={name:"test",type:"fire",category:"special",power:10,accuracy:100,tags:["단일-적1체"]};
@@ -230,7 +230,7 @@ test("registry checks both ID fields, special type codes, and preserves tag chec
  assert.throws(()=>registry({QM109901:raw}),/정의되지 않은 공격 분류/);
  assert.throws(()=>registry({M100201:raw}),/기술 ID/);
  assert.throws(()=>registry({QM100201:{...raw,tags:[]}}),/대상 태그/);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,0);
- assert.equal(Object.keys(W.POKE_MOVES).length,0);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,18);
+ assert.equal(Object.keys(W.POKE_MOVES).length,18);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
 });

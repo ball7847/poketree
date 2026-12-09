@@ -99,12 +99,14 @@
    unit.maxHp=updated.hp;unit.hp=Math.max(0,Math.min(updated.hp,oldHp+updated.hp-oldMax));
    return previous;
  }
- function evolve(unit,newSpecies,newForm="normal"){
+ function evolve(unit,newSpecies,newForm="normal",{notify=true}={}){
    // Eligibility and triggers remain outside this API.
    if(!G.db.species[newSpecies]?.forms?.[newForm]||unit.species===newSpecies)return "진화 종족/폼 정보가 없습니다.";
    initialize(unit,{acquisition:false});
    const previous=updateIdentity(unit,newSpecies,newForm);
-   initialize(unit,{acquisition:false});invalidateFormMoves(unit,previous);G.change("roster");return null;
+   initialize(unit,{acquisition:false});
+   if(notify){invalidateFormMoves(unit,previous);G.change("roster");}
+   return null;
  }
  function changeForm(unit,newForm){
    // Transformation eligibility, duration and trigger are not defined here.

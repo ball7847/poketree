@@ -30,12 +30,24 @@
     if(img.getAttribute("src")!==src){img.hidden=false;img.src=src;}
     img.alt=spec.name;
     img.onerror=()=>{img.hidden=true;};
+    const abilities=P.activeAbilities(u).map(id=>window.POKE_ABILITIES[id]?.name||id);
+    G.text("pokemonAbilities","특성 · "+(abilities.join(" / ")||"—"));
+    const evolution=G.progression.evolution(u),button=$("pokemonEvolve");
+    button.hidden=!evolution;
+    button.disabled=!evolution||u.level<evolution.level||!!u.evolutionPending;
+    G.text("pokemonEvolutionStatus",u.evolutionPending?"전투 종료 후 진화 예약":
+      evolution?(u.level>=evolution.level?"진화 가능":"Lv."+evolution.level+"부터 진화 가능"):"");
     G.uiTechniques?.renderPokemon?.(u);
     G.uiTools?.renderPokemon?.(u);
     if(syncNickname)$("pokemonNickname").value=u.nickname||"";
     if(syncNickname)G.text("pokemonNicknameMessage","");
   }
   function open(id,trigger){selected=id;render(true);G.uiNav.open("pokemonDetailDialog",trigger);}
+  $("pokemonEvolve").addEventListener("click",()=>{
+    const u=find();
+    if(u)G.progression.requestEvolution(u);
+    render();
+  });
   $("savePokemonNickname").addEventListener("click",()=>{
     const u=find();if(!u)return;
     try{

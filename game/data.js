@@ -7,7 +7,7 @@ window.POKE_DATA = Object.freeze({
   provenance: window.POKE_DATA_PROVENANCE,
   // Undesigned national species never spawn without approved region encounter weights.
   species:Object.fromEntries(Object.entries(window.POKE_SPECIES).map(([id,entry])=>
-    [id,{...entry,weight:({rattata:1000,pidgey:1000,caterpie:800,weedle:800,pikachu:10,eevee:10})[id]||0}])),
+    [id,{...entry,weight:entry.forms.normal.weight??({rattata:1000,pidgey:1000,caterpie:800,weedle:800,pikachu:10,eevee:10})[id]??0}])),
   regions: {
     windy: {
       name: "바람의평원", levelRange:[1,6],mainTypes:["노말","비행","벌레"],demoContent:true,unlock:null,

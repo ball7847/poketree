@@ -80,6 +80,18 @@
      const row=el("div");row.append(el("span","",label),el("strong","",value));infoRoot.append(row);
    }
    infoRoot.append(el("p","",info.description));
+   const formAction=$("warehouseUse"),picker=$("warehouseFormUnit");
+   formAction.hidden=$("warehouseFormTarget").hidden=info.category!=="consumable";
+   if(!formAction.hidden){
+     const current=picker.value;
+     picker.replaceChildren();
+     for(const unit of G.state.roster){
+       if(unit.expedition!==null||!G.progression.formOptions(unit).some(([,item])=>item===info.id))continue;
+       const option=el("option","",unit.nickname||unit.name);option.value=unit.id;picker.append(option);
+     }
+     if([...picker.options].some(option=>option.value===current))picker.value=current;
+     formAction.disabled=picker.options.length===0;
+   }
    const action=$("warehouseEquip");
    action.hidden=!context||info.category!=="tool";
    if(!action.hidden){
@@ -88,7 +100,7 @@
      const error=equipError(info);
      action.disabled=!!error||action.textContent==="이미 장착 중";
      G.text("warehouseEquipMessage",error||"");
-   }else G.text("warehouseEquipMessage","");
+   }else G.text("warehouseEquipMessage",!formAction.hidden&&formAction.disabled?"사용할 수 있는 귀환 포켓몬이 없습니다.":"");
  }
  function openDetail(item,trigger){
    selected={category:item.category,id:item.id};
@@ -136,11 +148,20 @@
      .find(button=>button.getAttribute("aria-label")==="도구 슬롯 "+(slot+1)+" 변경");
    slotButton?.focus();
  });
+ $("warehouseUse").addEventListener("click",()=>{
+   const unit=G.state.roster.find(u=>u.id===$("warehouseFormUnit").value);
+   const item=selected?.id;
+   const form=unit&&G.progression.formOptions(unit).find(([,required])=>required===item)?.[0];
+   if(!form)return;
+   const error=G.progression.transform(unit,form,item);
+   if(error)G.text("warehouseEquipMessage",error);
+   else G.uiNav.close("warehouseDetailDialog");
+ });
  $("warehouseDetailClose").addEventListener("click",()=>G.uiNav.close("warehouseDetailDialog"));
  $("warehouseDetailDialog").addEventListener("close",()=>{selected=null;});
  $("warehouseDialog").addEventListener("close",()=>{context=null;category="all";selected=null;});
  G.onChange(type=>{
-   if(["materials","tools","roster","bags"].includes(type)&&$("warehouseDialog").open)render();
+   if(["materials","tools","roster","bags","progression"].includes(type)&&$("warehouseDialog").open)render();
  });
  G.uiWarehouse={render,openWarehouse,openForEquip};
 })();

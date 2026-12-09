@@ -31,7 +31,7 @@
     if(scaled>BigInt(Number.MAX_SAFE_INTEGER))throw Error("고정 피해량 범위 오류");
     return fixedAmount(Math.max(formula.minimum??0,Number(scaled)));
   }
-  function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null}={}){
+  function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null,onAbility}={}){
     const category=move?.category||P.attackCategory(attacker);
     const damageType=move?.damageType??category;
     if(damageType==="fixed")return {damage:fixedValue(attacker,defender,move.fixedDamage),
@@ -78,6 +78,17 @@
       damage=Math.floor(damage*.5);
     for(const defendingType of defendingTypes)
       damage=Math.floor(damage*(chart[type]?.[defendingType]??1));
+    if(!isBasicAttack){
+      for(const [role,unit] of [["attacker",attacker],["defender",defender]]){
+        for(const id of P.activeAbilities(unit)){
+          const ability=window.POKE_ABILITIES?.[id],rule=ability?.damage;
+          if(rule?.role!==role||!rule.types.includes(type))continue;
+          if(rule.maxHpRatio&&unit.hp*rule.maxHpRatio[1]>unit.maxHp*rule.maxHpRatio[0])continue;
+          damage=Math.floor(damage*rule.multiplier);
+          onAbility?.(unit,ability.name);
+        }
+      }
+    }
     damage=Math.max(1,damage);
     return {damage,category,damageType,type,stab,effectiveness:eff,critical,random};
   }
@@ -98,5 +109,5 @@
     const base=Math.floor(Math.floor(lvl*40*atk/def)/50)+2;
     return Math.max(1,Math.floor(base*(85+Math.floor(rng()*16))/100));
   }
-  window.PokeDamage=Object.freeze({compute,roll,criticalChance,effectiveness,confusionDamage,weatherDefenseMultiplier,fixedAmount});
+  window.PokeDamage=Object.freeze({compute,roll,criticalChance,effectiveness,confusionDamage,weatherDefenseMultiplier,fixedAmount,fixedValue});
 })();

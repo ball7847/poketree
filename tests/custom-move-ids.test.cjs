@@ -307,10 +307,10 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
  }finally{Math.random=old;}
 });
 
-test("shipped registry, aliases and starter loadouts are empty; originals remain",()=>{
+test("only the approved family registry ships; aliases and starter loadouts stay empty",()=>{
  const {G,W}=boot(false);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,0);
- assert.equal(Object.keys(W.POKE_MOVES).length,0);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,18);
+ assert.equal(Object.keys(W.POKE_MOVES).length,18);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
  for(const u of G.state.roster){assert.equal(u.moves.length,0);assert.equal(u.learnedMoves.length,0);}

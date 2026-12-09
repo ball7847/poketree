@@ -35,6 +35,7 @@
   }
   function recall(id,reason="후퇴 완료") {
     const exp=state.regions[id];if(!exp||exp.mode==="idle")return;
+    if(exp.mode==="combat"||exp.plans)G.combat.clear(exp);
     const count=exp.party.reduce((n,u)=>n+u.bag.length,0);
     exp.party.forEach(u=>{state.collected.push(...u.bag);for(const loot of u.bag){G.techniques?.collectLoot(loot);G.tools?.collectLoot(loot);}u.bag=[];u.expedition=null;u.pp=0;u.normalAttackCount=0;window.PokeBattleStatus.endExpedition(u);});
     exp.weather=null;exp.terrain=null;
