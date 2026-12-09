@@ -351,9 +351,28 @@ test("opening interruption is permanent for encounter; next round uses strong sl
  const {G,W}=boot(),a=G.state.roster[0];G.techniques.learn(a,"SM010101");G.techniques.equip(a,"SM010101",1);
  G.exploration.start("windy",[a.id]);a.pp=150;const e=G.state.regions.windy;G.combat.start(e);
  for(const b of e.enemies){b.hp=b.maxHp=10000;b.attack=1;b.spAttack=1;}
- W.PokeBattleStatus.inflict(a,"paralysis");
+ assert.equal(W.PokeBattleStatus.inflict(a,"sleep"),true);
  const old=Math.random;try{Math.random=()=>0;G.combat.step(e);assert.equal(a.pp,150);assert.equal(a.normalAttackCount,0);assert.ok(!e.logs.some(l=>l.message.includes("속공 사용")));
  let n=0;while(e.round===1&&e.turnIndex<e.order.length&&n++<20)G.combat.step(e);
- Math.random=()=>.9;G.combat.step(e);assert.equal(e.round,2);assert.equal(e.plans.get(a).moveId,"SM010101");assert.ok(!e.logs.some(l=>l.message.includes("속공 사용")));
+ Math.random=()=>.1;G.combat.step(e);assert.equal(e.round,2);assert.equal(e.plans.get(a).moveId,"SM010101");assert.ok(!e.logs.some(l=>l.message.includes("속공 사용")));
  }finally{Math.random=old;}
+});
+
+test("pending PP gain promotes strong priority without replaying earlier actions",()=>{
+ const {G,W}=boot(),[a,b]=G.state.roster;
+ // Test-only synthetic priority on a strong move, not a live registration.
+ W.POKE_MOVES=Object.freeze({...W.POKE_MOVES,SM010101:Object.freeze({...W.POKE_MOVES.SM010101,priority:1})});
+ a.moves=[null,"SM010101"];b.moves=[];
+ G.exploration.start("windy",[a.id,b.id]);const e=G.state.regions.windy;
+ a.speed=1;b.speed=1000;G.combat.start(e);
+ for(const foe of e.enemies){foe.hp=foe.maxHp=100000;foe.attack=1;foe.spAttack=1;}
+ assert.equal(e.plans.get(a),null);
+ assert.equal(e.order[0],b);
+ a.pp=100;
+ G.combat.step(e);
+ assert.equal(e.order[0],a);assert.equal(e.turnIndex,1);
+ assert.equal(a.pp,0);assert.equal(a.normalAttackCount,0);
+ G.combat.step(e);
+ assert.equal(e.order[0],a);assert.equal(e.turnIndex,2);assert.equal(a.pp,0);
+ assert.equal(e.logs.filter(x=>x.message.includes("강공 사용")).length,1);
 });
