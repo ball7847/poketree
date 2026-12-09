@@ -68,7 +68,7 @@
     if(!["burn","poison","toxic"].includes(m.kind))return 0;
     m.counter++;
     const ratio=m.kind==="burn"?1/16:m.kind==="poison"?1/8:Math.min(15,m.counter)/16;
-    return Math.min(u.hp,Math.max(1,Math.floor(u.maxHp*ratio)));
+    return Math.min(u.hp,window.PokeDamage.fixedAmount(Math.max(1,Math.floor(u.maxHp*ratio))));
   }
   function advanceExploration(u){
     const s=ensure(u);

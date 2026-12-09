@@ -14,6 +14,20 @@
      return Object.freeze({stat,stages:sign*n});
    });
  };
+ // Generic formula descriptors; no actual move values are defined here.
+ function fixedSpec(spec){
+   const integer=n=>Number.isSafeInteger(n)&&n>=0;
+   if(!spec||typeof spec!=="object"||Array.isArray(spec))fail("고정 피해 공식 누락");
+   if(spec.source==="constant"){
+     if(Object.keys(spec).length!==2||!integer(spec.amount))fail("고정 피해 상수");
+     return Object.freeze({source:"constant",amount:spec.amount});
+   }
+   if(!["attackerLevel","targetHp","targetMaxHp"].includes(spec.source)||
+      Object.keys(spec).some(k=>!["source","numerator","denominator","minimum"].includes(k))||
+      !integer(spec.numerator)||!integer(spec.denominator)||spec.denominator===0||
+      (Object.hasOwn(spec,"minimum")&&!integer(spec.minimum)))fail("고정 피해 비율");
+   return Object.freeze({...spec});
+ }
  function compile(raw){
    if(!Array.isArray(raw.tags)||raw.tags.some(t=>!names.includes(t))||new Set(raw.tags).size!==raw.tags.length)fail("미등록 또는 중복 태그");
    const h=t=>has(raw,t);
@@ -24,6 +38,14 @@
    if(["effect","target","ranks","sunStages","sunRanks","fixedHits","criticalAgainstTypes","criticalAlways","criticalRankBonus","hitCount","criticalTypes"].some(k=>Object.hasOwn(raw,k)))fail("파생 필드 직접 지정");
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
    if(rank===damage)fail("현재 지원되는 변화/공격 태그 조합 아님");
+   const damageType=damage?(raw.damageType??raw.category):undefined;
+   if(damage&&!["physical","special","fixed"].includes(damageType))fail("피해 유형");
+   if(!damage&&Object.hasOwn(raw,"damageType"))fail("직접 피해 없는 기술의 피해 유형");
+   let fixedDamage;
+   if(damageType==="fixed"){
+     if(raw.power!=null||h("급소")||Object.hasOwn(raw,"critical"))fail("고정 피해 위력/급소 충돌");
+     fixedDamage=fixedSpec(raw.fixedDamage);
+   }else if(Object.hasOwn(raw,"fixedDamage"))fail("고정 피해 공식과 피해 유형 불일치");
    if(!damage&&(h("연속")||h("급소")))fail("변화 기술 공격 태그");
    if(h("단일-적2체")&&h("연속"))fail("적 2체와 연속의 결합 규칙 미확정");
    if(h("선공기")?(!Number.isInteger(raw.priority)||raw.priority<=0):Object.hasOwn(raw,"priority"))fail("선공기 우선도");
@@ -41,6 +63,8 @@
    if(!rank&&(Object.hasOwn(raw,"rank")||Object.hasOwn(raw,"conditions")))fail("랭크 태그 누락");
    const {rank:rankMap,conditions,hits:hitSpec,critical:critSpec,...fields}=raw;
    const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:rank?"rank":h("연속")?"multi":"damage"};
+   if(damage)result.damageType=damageType;
+   if(fixedDamage)result.fixedDamage=fixedDamage;
    if(h("연속")){
      if(hitSpec.mode==="fixed")result.fixedHits=hitSpec.count;
      else result.hits=Object.freeze([2,3,4,5]);
@@ -73,5 +97,5 @@
    if(category!==m.category)fail("공격 분류 코드와 category 불일치: "+id);
    return [id,Object.freeze({...compile(m),usage:id.startsWith("QM")?"quick":"strong"})];
  })));}
- window.PokeMoveTags=Object.freeze({names,has,compile,registry});
+ window.PokeMoveTags=Object.freeze({names,has,compile,registry,fixedSpec});
 })();
