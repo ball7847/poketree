@@ -298,8 +298,8 @@
     },
     "formsWithRows": 1303,
     "formsWithoutRows": 48,
-    "forms": 1351,
-    "species": 1025
+    "species": 1025,
+    "forms": 1351
   },
   "limitations": [
     "This is an exhaustive archive only of the pinned PokeAPI pokemon_moves.csv, not an independently verified exhaustive list of all real game learnsets.",
