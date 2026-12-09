@@ -1,31 +1,74 @@
-/* Move learning, equipment, reusable TM unlocks and recipe/material codex.
- * All progression is state based; no DOM dependency. */
+/* Approved level-only learning, form-scoped availability and materials.
+ * Original move/level/TM tables are reference-only. */
 (() => {
  "use strict";
  const G=window.PokeTree, data=window.POKE_TECH_DATA, moves=window.POKE_MOVES;
  const source=window.POKE_IMPORTED_TECHNIQUES;
  if(!source||source.schemaVersion!==1||source.stats?.moves!==937)throw Error("원본 기술 데이터 로딩 실패");
  const unique=ids=>[...new Set(ids)];
- const custom=window.POKE_MOVE_CUSTOM_MAP||{};
- // The source IDs are preserved for save compatibility; approved PokeTree IDs
- // become available whenever the corresponding original move is learnable. The current registry and alias map start empty.
- const withCustom=ids=>unique(ids.flatMap(id=>custom[id]?[id,custom[id]]:[id]));
+ const approved=window.POKE_GAME_LEARNSETS;
+ const get=(species,form)=>approved[species]?.[form];
+ const baseForm=(species,form)=>get(species,form)?.baseForm??form;
+ function validateLearnsets(){
+   const fail=()=>{throw Error("승인 기술 습득표 오류");};
+   if(!approved||typeof approved!=="object"||Array.isArray(approved))fail();
+   for(const [species,forms] of Object.entries(approved)){
+     if(!G.db.species[species]||!forms||typeof forms!=="object"||Array.isArray(forms))fail();
+     for(const [form,row] of Object.entries(forms)){
+       if(!G.db.species[species].forms[form]||!row||typeof row!=="object"||Array.isArray(row)||
+         Object.keys(row).some(k=>!["level","formOnly","previous","baseForm"].includes(k)))fail();
+       for(const key of ["level","formOnly"]){
+         const list=row[key]??[];
+         if(!Array.isArray(list)||list.some(x=>!Array.isArray(x)||x.length!==2||!Object.hasOwn(moves,x[0])||!Number.isSafeInteger(x[1])||x[1]<1)||new Set(list.map(x=>x[0])).size!==list.length)fail();
+       }
+       if(row.baseForm!==undefined){
+         if(typeof row.baseForm!=="string"||row.baseForm===form||!get(species,row.baseForm)||get(species,row.baseForm).baseForm!==undefined||(row.level??[]).length||row.previous!==undefined)fail();
+       }else if((row.formOnly??[]).length)fail();
+       if(row.previous!==undefined){
+         const p=row.previous;
+         if(!Array.isArray(p)||p.length!==2||p[0]===species||!get(p[0],p[1])||get(p[0],p[1]).baseForm!==undefined)fail();
+       }
+       const seen=new Set();let cursor=[species,baseForm(species,form)];
+       while(cursor){const id=JSON.stringify(cursor);if(seen.has(id))fail();seen.add(id);cursor=get(...cursor)?.previous;}
+     }
+   }
+ }
+ validateLearnsets();
  const knownMove=id=>!!(source.moves[id]||moves[id]);
  const executable=id=>!!moves[id];
  function sourceForm(species,form="normal"){
    const pokemonId=G.db.species[species]?.forms?.[form]?.sourcePokemonId;
    return pokemonId==null?null:source.forms[pokemonId]||null;
  }
- function levelMoves(species,level,form="normal"){
-   const record=sourceForm(species,form);
-   return withCustom((record?.level||[]).filter(([id,at])=>at<=level).map(([id])=>id));
+ // This is the unmodified selected original reference, never a learning grant.
+ function sourceLearnset(species,form="normal"){return sourceForm(species,form);}
+ function tmCompatibility(species,form="normal"){return sourceForm(species,form)?.machine||[];}
+ function eligible(list,level){return (list||[]).filter(([,at])=>at<=level).map(([id])=>id);}
+ function levelMoves(species,level,form="normal"){return eligible(get(species,baseForm(species,form))?.level,level);}
+ function formMoves(unit){return eligible(get(unit.species,unit.form)?.formOnly,unit.level);}
+ function acquisitionMoves(species,level,form="normal"){
+   const ids=[];let cursor=[species,baseForm(species,form)];
+   while(cursor){ids.push(...levelMoves(cursor[0],level,cursor[1]));cursor=get(...cursor)?.previous;}
+   return unique(ids);
  }
- // Player-approved overrides are separate from the immutable original source.
- const tmOverrides=Object.freeze({bulbasaur:Object.freeze({normal:Object.freeze({remove:Object.freeze(["seed-bomb","take-down","solar-beam"])})})});
- function tmCompatibility(species,form="normal"){
-   const original=sourceForm(species,form)?.machine||[];
-   const override=tmOverrides[species]?.[form];
-   return override?unique([...original.filter(id=>!override.remove.includes(id)),...(override.add||[])]):original;
+ function availableMoves(unit){return unique([...(unit.learnedMoves||[]).filter(executable),...formMoves(unit)]);}
+ function pruneSlots(unit){
+   const available=new Set(availableMoves(unit));
+   unit.moves=(unit.moves||[]).slice(0,2).map((id,i)=>available.has(id)&&window.PokeMoveSlots.slot(id)===i?id:null);
+   while(unit.moves.length&&unit.moves.at(-1)===null)unit.moves.pop();
+ }
+ // A form-only move must become unavailable immediately, even in a round
+ // with a frozen equipment snapshot. Ordinary equipment edits stay deferred.
+ function invalidateFormMoves(unit,previous){
+   const available=new Set(availableMoves(unit));
+   const removed=new Set(previous.filter(id=>!available.has(id)));
+   if(!removed.size)return;
+   const exp=G.state.regions[unit.expedition];
+   const slots=exp?.roundMoves?.get(unit);
+   if(slots)exp.roundMoves.set(unit,slots.map(id=>removed.has(id)?null:id));
+   if(exp?.plans?.has(unit)&&removed.has(exp.plans.get(unit)?.moveId)){
+     exp.plans.set(unit,null);exp.formPlanChanged=true;
+   }
  }
  function sourceInfo(species,form="normal"){
    const r=sourceForm(species,form);
@@ -34,32 +77,42 @@
     missing:r.missing,available:r.groupId!==null}:{
     groupId:null,championsProvisional:false,missing:true,available:false};
  }
- function initialize(unit){
-   if(!Array.isArray(unit.learnedMoves))unit.learnedMoves=[];
-   unit.learnedMoves=unique([...levelMoves(unit.species,unit.level,unit.form),...unit.learnedMoves,...unit.moves].filter(knownMove));
+ function initialize(unit,{acquisition=true}={}){
+   // Old source-ID history stays in saves only; it cannot grant a new QM/SM.
+   const history=(unit.learnedMoves||[]).filter(knownMove);
+   const granted=acquisition?acquisitionMoves(unit.species,unit.level,unit.form):levelMoves(unit.species,unit.level,unit.form);
+   unit.learnedMoves=unique([...history,...granted]);
+   pruneSlots(unit);
    return unit.learnedMoves;
  }
  function learn(unit,id){
-   if(!knownMove(id))return "존재하지 않는 기술입니다.";
-   initialize(unit);
-   // An original TM additionally teaches its executable PokeTree QM/SM counterpart.
-   // The original source ID is retained in the learning history.
-   const granted=withCustom([id]);
-   if(granted.every(move=>unit.learnedMoves.includes(move)))return null;
-   unit.learnedMoves=unique([...unit.learnedMoves,...granted]);
-   G.change("roster");return null;
+   // Compatibility API cannot bypass the level-only policy.
+   if(!executable(id))return "전투 효과가 구현되지 않은 기술입니다.";
+   initialize(unit,{acquisition:false});
+   return availableMoves(unit).includes(id)?null:"지정된 레벨에 자동 습득하는 기술입니다.";
  }
- function onLevel(unit){initialize(unit);G.change("roster");}
- function evolve(unit,newSpecies,newForm="normal"){
-   // Only call after evolution's eligibility/trigger is defined elsewhere.
-   // This module deliberately does not define an evolution trigger.
-   if(!G.db.species[newSpecies]?.forms?.[newForm])return "진화 종족/폼 정보가 없습니다.";
-   initialize(unit);
-   const oldHp=unit.hp,oldMax=unit.maxHp;
+ function onLevel(unit){initialize(unit,{acquisition:false});G.change("roster");}
+ function updateIdentity(unit,newSpecies,newForm){
+   const previous=availableMoves(unit),oldHp=unit.hp,oldMax=unit.maxHp;
    unit.species=newSpecies;unit.form=newForm;unit.name=G.Pokemon.named(unit);
    const updated=G.tools?.modifiedStats(unit,G.Pokemon.stats(unit))||G.Pokemon.stats(unit);Object.assign(unit,updated);
    unit.maxHp=updated.hp;unit.hp=Math.max(0,Math.min(updated.hp,oldHp+updated.hp-oldMax));
-   initialize(unit);G.change("roster");return null;
+   return previous;
+ }
+ function evolve(unit,newSpecies,newForm="normal"){
+   // Eligibility and triggers remain outside this API.
+   if(!G.db.species[newSpecies]?.forms?.[newForm]||unit.species===newSpecies)return "진화 종족/폼 정보가 없습니다.";
+   initialize(unit,{acquisition:false});
+   const previous=updateIdentity(unit,newSpecies,newForm);
+   initialize(unit,{acquisition:false});invalidateFormMoves(unit,previous);G.change("roster");return null;
+ }
+ function changeForm(unit,newForm){
+   // Transformation eligibility, duration and trigger are not defined here.
+   if(!G.db.species[unit.species]?.forms?.[newForm]||
+     baseForm(unit.species,unit.form)!==baseForm(unit.species,newForm))return "승인된 동일 기본형의 폼 정보가 없습니다.";
+   if(unit.form===newForm)return null;
+   const previous=updateIdentity(unit,unit.species,newForm);
+   pruneSlots(unit);invalidateFormMoves(unit,previous);G.change("roster");return null;
  }
  function canEditTools(unit){
    if(unit.side!=="ally")return "보유 포켓몬만 도구를 변경할 수 있습니다.";
@@ -74,49 +127,30 @@
  function equip(unit,id,slot){
    if(!Number.isInteger(slot)||slot<0||slot>1)return "기술 슬롯은 1~2만 가능합니다.";
    const blocked=canEdit(unit);if(blocked)return blocked;
-   initialize(unit);
-   if(id!==null&&!unit.learnedMoves.includes(id))return "습득하지 않은 기술입니다.";
+   if(id!==null&&!knownMove(id))return "습득하지 않은 기술입니다.";
    if(id!==null&&!executable(id))return "전투 효과가 구현되지 않은 기술입니다.";
+   if(id!==null&&!availableMoves(unit).includes(id))return "습득하지 않은 기술입니다.";
    if(id!==null&&window.PokeMoveSlots.slot(id)!==slot)return "속공·강공 슬롯 구분에 맞지 않는 기술입니다.";
    const next=[...unit.moves];while(next.length<=slot)next.push(null);
    next[slot]=id;
    while(next.length&&next[next.length-1]===null)next.pop();
    unit.moves=next;G.change("roster");return null; // PP intentionally unchanged
  }
- function canUseTM(unit,move){
-   if(unit.side!=="ally"||unit.expedition!==null)return "탐험에서 귀환한 포켓몬만 기술머신을 사용할 수 있습니다.";
-   if(!G.state.technicalMachines.includes(move))return "해금되지 않은 기술머신입니다.";
-   if(!knownMove(move))return "존재하지 않는 기술입니다.";
-   if(sourceInfo(unit.species,unit.form).missing)return "해당 폼의 기술 습득 자료가 없습니다.";
-   if(!tmCompatibility(unit.species,unit.form).includes(move))return "이 포켓몬과 호환되지 않는 기술머신입니다.";
-   return null;
- }
- function useTM(unit,move){const err=canUseTM(unit,move);return err||learn(unit,move);}
+ // Retained compatibility entry points explicitly refuse all TM actions.
+ const tmDisabled=()=>"인게임 기술머신 기능이 삭제되었습니다.";
+ const canUseTM=tmDisabled,useTM=tmDisabled;
  function materialStatus(id){
    const amount=G.state.materials[id]||0;
    return {known:G.state.materialDex.includes(id),amount};
  }
- function recipeStatus(id){
-   const recipe=data.recipes[id];if(!recipe)return "unknown";
-   if(G.state.technicalMachines.includes(id))return "unavailable";
-   if(Object.keys(recipe).some(mat=>!materialStatus(mat).known))return "locked";
-   return Object.entries(recipe).every(([mat,count])=>materialStatus(mat).amount>=count)?"available":"unavailable";
- }
+ const recipeStatus=()=>"disabled";
  function discover(id,amount=1){
    if(!data.materials[id]||!Number.isSafeInteger(amount)||amount<=0)return false;
    G.state.materials[id]=(G.state.materials[id]||0)+amount;
    if(!G.state.materialDex.includes(id))G.state.materialDex.push(id);
    G.change("materials");return true;
  }
- function unlock(id){
-   if(!data.recipes[id]||G.state.technicalMachines.includes(id))return false;
-   G.state.technicalMachines.push(id);G.change("materials");return true;
- }
- function craft(id){
-   if(recipeStatus(id)!=="available")return "제작할 수 없는 기술머신입니다.";
-   for(const [mat,count] of Object.entries(data.recipes[id]))G.state.materials[mat]-=count;
-   unlock(id);G.change("materials");return null;
- }
+ const unlock=()=>false,craft=tmDisabled;
  function materialDisplay(id){
    const m=data.materials[id];if(!m)return "잘못된 재료";
    const s=materialStatus(id);
@@ -125,19 +159,16 @@
  function collectLoot(loot){
    if(typeof loot!=="string")return false;
    if(loot.startsWith("material:"))return discover(loot.slice(9));
-   if(loot.startsWith("tm:"))return unlock(loot.slice(3));
-   return false;
+    return false;
  }
  function demoFind(exp){
-   const pending=new Set(Object.values(G.state.regions).flatMap(region=>region.party.flatMap(unit=>unit.bag)));
-   const choices=data.demoFinds.filter(item=>!item.startsWith("tm:")||!G.state.technicalMachines.includes(item.slice(3))&&!pending.has(item));
+   const choices=data.demoFinds;
    if(!choices.length)return null;
-   // Deterministic demo sequence; no invented balancing probability.
    const pick=choices[exp.actions%choices.length];
-   return pick.startsWith("tm:")||pick.startsWith("tool:")?pick:"material:"+pick;
+   return pick.startsWith("tool:")?pick:"material:"+pick;
  }
- G.techniques={initialize,levelMoves,tmCompatibility,sourceInfo,knownMove,executable,imported:source,
-   learn,onLevel,evolve,canEdit,canEditTools,equip,canUseTM,useTM,
+ G.techniques={initialize,levelMoves,acquisitionMoves,formMoves,availableMoves,sourceLearnset,tmCompatibility,sourceInfo,knownMove,executable,imported:source,approved,
+   learn,onLevel,evolve,changeForm,canEdit,canEditTools,equip,canUseTM,useTM,
    materialStatus,recipeStatus,discover,unlock,craft,materialDisplay,collectLoot,demoFind,data};
  for(const u of G.state.roster)initialize(u);
 })();

@@ -32,18 +32,18 @@
    for(const entry of raw.roster){
      if(!entry||!Object.hasOwn(G.db.species,entry.species)||!entry.id||roster.some(u=>u.id===entry.id))return null;
      // v1/v2 executable IDs are retired, even if reused in a future release.
-     const previous=[...(Array.isArray(entry.learnedMoves)?entry.learnedMoves:[]),...(Array.isArray(entry.moves)?entry.moves:[])];
+     const previous=Array.isArray(entry.learnedMoves)?entry.learnedMoves:[];
      const learned=allowed(previous,id=>raw.version<3?Object.hasOwn(T.imported.moves,id):T.knownMove(id));
      const moves=raw.version<3?[]:(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
      while(moves.length&&moves[moves.length-1]===null)moves.pop();
-     const unit=P.create({...entry,learnedMoves:learned,moves,toolSlots:[null,null],side:"ally"});
+     const unit=P.create({...entry,learnedMoves:learned,moves,toolSlots:[null,null],side:"ally",restoreLearnsets:true});
      unit.toolSlots=Array.isArray(entry.toolSlots)?entry.toolSlots.slice(0,2):[null,null];
-     T.initialize(unit);roster.push(unit);
+     T.initialize(unit,{acquisition:false});roster.push(unit);
    }
    if(roster.length!==G.state.roster.length||roster.length===0)return null;
    const materialDex=allowed(raw.materialDex,id=>Object.hasOwn(T.data.materials,id));
    return {
-     roster,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>Object.hasOwn(T.data.recipes,id)),
+     roster,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
        [id,materialDex.includes(id)&&Number.isSafeInteger(raw.materials?.[id])&&raw.materials[id]>=0?raw.materials[id]:0])),
      collected:allowed(raw.collected,x=>typeof x==="string"),

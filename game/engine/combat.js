@@ -21,7 +21,7 @@
     // A previously fainted Pokémon may have been revived between rounds.
     // The next faint must apply its own experience/loot penalty exactly once.
     for(const member of members)member._faintedHandled=false;
-    exp.plans=new Map();
+    exp.formPlanChanged=false;exp.plans=new Map();
     // Freeze this round's eligible move loadout; equipment changes take effect
     // at the following round boundary, including PP-recovery reselection.
     exp.roundMoves=new Map(members.map(u=>[u,[...(u.moves||[])]]));
@@ -99,7 +99,7 @@
     // Opening moves are fixed and PP independent; no late opening selection.
     const done=exp.order.slice(0,exp.turnIndex);
     const pending=exp.order.slice(exp.turnIndex).filter(alive);
-    let changed=false;
+    let changed=!!exp.formPlanChanged;exp.formPlanChanged=false;
     for(const u of pending){
       const initial=exp.plans.get(u);
       if(initial&&initial.move.usage!=="quick"&&u.pp<100){

@@ -5,6 +5,7 @@ function boot(fixture=true){
   for(const p of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
     vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});
     if(fixture&&p==="data/moves.js")require("./fixtures/retired-moves.cjs")(cx);
+    if(fixture&&p==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(cx);
   }
   return {G:ctx.window.PokeTree,W:ctx.window};
 }
@@ -32,17 +33,12 @@ test("historical test fixtures compile with their sample stats/tags",()=>{
  assert.equal(W.POKE_MOVES.SM010105.fixedHits,2);
  assert.deepEqual([...W.POKE_MOVES.SM010106.criticalAgainstTypes],["grass"]);
 });
-test("source aliases grant M IDs without removing original learned move IDs",()=>{
+test("original aliases are reference only; only approved fixture levels grant game IDs",()=>{
  const {G,W}=boot(),T=G.techniques;
- for(const [old,id] of Object.entries(W.POKE_MOVE_CUSTOM_MAP)){
-   assert.ok(T.imported.moves[old],"missing original source: "+old);
-   assert.ok(T.knownMove(id)&&T.executable(id));
- }
+ for(const [old,id] of Object.entries(W.POKE_MOVE_CUSTOM_MAP)){assert.ok(T.imported.moves[old]);assert.ok(T.executable(id));}
  const bulba=G.Pokemon.create({id:"new",species:"bulbasaur",level:50});
- T.initialize(bulba);
- for(const [old,id] of Object.entries(W.POKE_MOVE_CUSTOM_MAP)){
-   if(bulba.learnedMoves.includes(old))assert.ok(bulba.learnedMoves.includes(id),id);
- }
+ assert.ok(bulba.learnedMoves.includes("SM120101"));assert.ok(!bulba.learnedMoves.includes("vine-whip"));
+ assert.ok(!bulba.learnedMoves.includes("SM010106"));assert.match(T.learn(bulba,"SM010106"),/자동 습득/);
 });
 test("fixed two-hit attacks never use random hit distribution",()=>{
  const {W}=boot();
@@ -70,7 +66,7 @@ test("removed original move effects remain in learnsets but cannot be equipped o
  const {G,W}=boot(),T=G.techniques,unit=G.state.roster[0];
  assert.ok(T.imported.moves["giga-drain"]&&T.imported.moves["bullet-seed"]);
  assert.equal(T.executable("giga-drain"),false);
- assert.equal(T.learn(unit,"giga-drain"),null);
+ assert.match(T.learn(unit,"giga-drain"),/구현되지 않은/);
  assert.match(T.equip(unit,"giga-drain",0),/구현되지 않은/);
  const saved=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
  saved.roster[0].learnedMoves.push("giga-drain","bullet-seed");
@@ -87,7 +83,7 @@ test("fixture starter moves use valid registered test IDs",()=>{
  for(const u of G.state.roster)for(const id of u.moves)if(id!==null)assert.ok(Object.hasOwn(W.POKE_MOVES,id));
 });
 
-test("starter loadouts match original level requirements (no level-5 freebies)",()=>{
+test("starter loadouts match approved fixture level requirements",()=>{
  const {G,W}=boot();
  for(const u of G.state.roster){
    const eligible=G.techniques.levelMoves(u.species,u.level,u.form);
@@ -96,19 +92,13 @@ test("starter loadouts match original level requirements (no level-5 freebies)",
  assert.deepEqual([...G.state.roster[1].moves],[null,"SM010101"]);
  assert.deepEqual([...G.state.roster[2].moves],[null,"SM010101"]);
 });
-test("TM learning preserves original ID and grants executable mapped M ID exactly once",()=>{
- const {G,W}=boot(),T=G.techniques;
- // Rattata uses the pinned BDSP table, which permits the original Cut TM.
+test("original TM compatibility remains visible but cannot grant a mapped game ID",()=>{
+ const {G}=boot(),T=G.techniques;
  const unit=G.Pokemon.create({id:"tm-test",species:"rattata",level:5,side:"ally"});
- T.initialize(unit);
  assert.ok(T.tmCompatibility(unit.species,unit.form).includes("cut"));
- G.state.technicalMachines.push("cut");
- assert.equal(T.useTM(unit,"cut"),null);
- assert.ok(unit.learnedMoves.includes("cut")&&unit.learnedMoves.includes("SM010106"));
- assert.equal(T.useTM(unit,"cut"),null);
- assert.equal(unit.learnedMoves.filter(x=>x==="SM010106").length,1);
- assert.equal(T.equip(unit,"SM010106",1),null);
-
+ G.state.technicalMachines.push("cut");assert.match(T.useTM(unit,"cut"),/삭제/);
+ assert.ok(!unit.learnedMoves.includes("cut")&&!unit.learnedMoves.includes("SM010106"));
+ assert.match(T.equip(unit,"SM010106",1),/습득하지 않은/);
 });
 test("invisible tab elapsed time never disappears; pending actions catch up in batches",()=>{
  const {G}=boot();
@@ -203,20 +193,18 @@ test("Growth boosts both offensive ranks on self only, doubles in sun and respec
  }
  assert.equal(S.ensure(foe).ranks.attack,0);assert.equal(S.ensure(foe).ranks.spAttack,0);
 });
-test("Bulbasaur TM override removes only three overlaps and preserves source, levels and other forms",()=>{
- const {G}=boot(),T=G.techniques,removed=["seed-bomb","take-down","solar-beam"];
- const original=T.imported.forms[1].machine;
- assert.equal(original.length,34);assert.equal(T.tmCompatibility("bulbasaur").length,31);
+test("full original level/TM reference remains intact and separate from approved game tables",()=>{
+ const {G}=boot(),T=G.techniques,original=T.imported.forms[1];
+ assert.equal(original.machine.length,34);assert.deepEqual([...T.tmCompatibility("bulbasaur")],[...original.machine]);
  for(const [id,level] of [["seed-bomb",18],["take-down",21],["solar-beam",36]]){
- assert.ok(original.includes(id));assert.ok(!T.tmCompatibility("bulbasaur").includes(id));assert.ok(T.levelMoves("bulbasaur",level).includes(id));assert.ok(!T.levelMoves("bulbasaur",level-1).includes(id));
+   assert.ok(original.machine.includes(id));assert.ok(original.level.some(([m,l])=>m===id&&l===level));
+   assert.ok(!T.levelMoves("bulbasaur",level).includes(id));
  }
- for(const id of original.filter(x=>!removed.includes(x)))assert.ok(T.tmCompatibility("bulbasaur").includes(id));
- const p=G.Pokemon.create({id:"bulba",species:"bulbasaur",level:1,side:"ally"});T.initialize(p);
- for(const id of removed){G.state.technicalMachines.push(id);assert.match(T.useTM(p,id),/호환되지 않는/);}
- for(const [id,level] of [["QM010301",1],["SM120101",3],["QM120301",6]]){assert.ok(T.levelMoves("bulbasaur",level).includes(id));if(level>1)assert.ok(!T.levelMoves("bulbasaur",level-1).includes(id));}
- for(const [species,s] of Object.entries(G.db.species))for(const [form,f] of Object.entries(s.forms)){if(species==="bulbasaur"&&form==="normal")continue;assert.deepEqual([...T.tmCompatibility(species,form)],[...(T.imported.forms[f.sourcePokemonId]?.machine||[])],species+"/"+form);}
+ for(const [id,level] of [["QM010301",1],["SM120101",3],["QM120301",6]]){
+   assert.ok(T.levelMoves("bulbasaur",level).includes(id));if(level>1)assert.ok(!T.levelMoves("bulbasaur",level-1).includes(id));
+ }
+ for(const [species,s] of Object.entries(G.db.species))for(const [form,f] of Object.entries(s.forms))assert.deepEqual([...T.tmCompatibility(species,form)],[...(T.imported.forms[f.sourcePokemonId]?.machine||[])]);
 });
-
 test("tag compiler drives target, priority, hits, critical and rank without duplicated effect fields",()=>{
  const {W}=boot(),T=W.PokeMoveTags,R=W.POKE_MOVE_DEFINITIONS,M=W.POKE_MOVES;
  for(const [id,raw] of Object.entries(R)){
@@ -325,7 +313,7 @@ test("shipped registry, aliases and starter loadouts are empty; originals remain
  assert.equal(Object.keys(W.POKE_MOVES).length,0);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
- for(const u of G.state.roster){assert.equal(u.moves.length,0);assert.ok(u.learnedMoves.every(id=>!!G.techniques.imported.moves[id]));}
+ for(const u of G.state.roster){assert.equal(u.moves.length,0);assert.equal(u.learnedMoves.length,0);}
  assert.equal(G.techniques.executable("QM010104"),false);
  assert.equal(G.techniques.executable("SM010101"),false);
 });

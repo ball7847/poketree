@@ -47,7 +47,7 @@
     const unit={
       id:config.id,species:config.species,form,nickname:config.nickname?.trim()||null,name:species.name,
       nature,gender,growth:species.growth,level:config.level??1,experience:config.experience??0,
-      iv,ev,toolSlots:Array.isArray(config.toolSlots)?config.toolSlots.slice(0,2):[null,null],pp:0,moves:[...(config.moves||[])],learnedMoves:[...new Set([...(config.learnedMoves||[]),...(config.moves||[])].filter(id=>id!==null))],bag:[],expedition:null,side:config.side||"ally",normalAttackCount:0,battleStatus:window.PokeBattleStatus?.create?.()??null
+      iv,ev,toolSlots:Array.isArray(config.toolSlots)?config.toolSlots.slice(0,2):[null,null],pp:0,moves:[...(config.moves||[])],learnedMoves:[...new Set((config.learnedMoves||[]).filter(id=>id!==null))],bag:[],expedition:null,side:config.side||"ally",normalAttackCount:0,battleStatus:window.PokeBattleStatus?.create?.()??null
     };
     if(!Array.isArray(unit.moves)||unit.moves.length>2||unit.moves.some((id,slot)=>id!==null&&window.PokeMoveSlots.slot(id)!==slot))throw Error("장착 기술 정보 오류");
     if(typeof unit.id!=="string"||!unit.id.trim()||!Number.isSafeInteger(unit.level)||unit.level<1)throw Error("포켓몬 ID 또는 레벨 오류");
@@ -57,6 +57,7 @@
     Object.assign(unit,window.PokeTree?.tools?.modifiedStats(unit,stats(unit))||stats(unit));
     unit.name=named(unit);
     unit.maxHp=unit.hp; // current HP initialized at max
+    window.PokeTree?.techniques?.initialize(unit,{acquisition:config.restoreLearnsets!==true});
     return unit;
   }
   // No experience reward is invented here: game systems call this only with

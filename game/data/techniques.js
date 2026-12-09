@@ -1,18 +1,11 @@
-/* Temporary crafting recipes/materials and demo discoveries only.
- * Canonical learnsets and TM compatibility are in imported-techniques.js.
- * Executable move effects remain in moves.js.
+/* User-approved game learnsets are independent of immutable original references.
+ * No family, move, level or evolution path has been approved for registration yet.
+ * See dev-guide/design-summary.md for the schema and acquisition rules.
  */
+window.POKE_GAME_LEARNSETS=Object.freeze({});
 window.POKE_TECH_DATA=Object.freeze({
-  recipes:{
-    "thunderbolt":{ore:3,leaf:2},
-    "swift":{ore:2,leaf:3},
-    "gust":{leaf:4},
-    "quick-attack":{ore:2}
-  },
-  materials:{
-    ore:{name:"시연용 광석"},
-    leaf:{name:"시연용 잎"}
-  },
-  // Uses existing demo "find" events; this is not a final drop table.
-  demoFinds:["ore","leaf","tm:gust","tool:training-band","ore","leaf","tm:swift","tool:guard-charm"]
+  // Historical save compatibility only: these unlocks are no longer usable.
+  legacyTmIds:Object.freeze(["thunderbolt","swift","gust","quick-attack"]),
+  materials:{ore:{name:"시연용 광석"},leaf:{name:"시연용 잎"}},
+  demoFinds:["ore","leaf","tool:training-band","ore","leaf","tool:guard-charm"]
 });

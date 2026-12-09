@@ -1,5 +1,5 @@
 /* Modal warehouse UI: village inventory and Pokémon equipment share a single catalog.
- * All mutable inventory stays in the existing tool / material / TM systems.
+ * All mutable inventory stays in the existing tool / material systems.
  */
 (() => {
  "use strict";
@@ -8,9 +8,9 @@
  const icons={
    material:{"ore":{symbol:"◆",src:null},"leaf":{symbol:"❧",src:null}},
    tool:{"training-band":{symbol:"◈",src:null},"guard-charm":{symbol:"◇",src:null},"vital-amulet":{symbol:"✦",src:null}},
-   consumable:{},tm:{}
+   consumable:{}
  };
- const defaults={material:"◆",tool:"◈",consumable:"✚",tm:"▣"};
+ const defaults={material:"◆",tool:"◈",consumable:"✚"};
  function el(tag,cls,value){
    const node=document.createElement(tag);if(cls)node.className=cls;
    if(value!==undefined)node.textContent=value;
