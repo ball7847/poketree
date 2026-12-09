@@ -14,7 +14,7 @@
     return rank>=0?(3+rank)/3:3/(3-rank);
   }
   function accuracy(move,attacker,defender){
-    if(move.accuracy===null)return 1;
+    if(move.accuracy==null||move.alwaysHitType&&window.PokePokemon.template(attacker.species,attacker.form).form.types.includes(move.alwaysHitType))return 1;
     const a=ensure(attacker).ranks.accuracy,d=ensure(defender).ranks.evasion;
     return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)));
   }

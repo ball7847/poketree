@@ -24,6 +24,41 @@ function server(){
   assert.deepEqual(errors,[],"Initial boot must not throw");
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_SPECIES).length),1025);
   assert.equal(await page.evaluate(()=>window.PokeTree.Pokemon.validateSpecies().length),0);
+  // Use a separate native storage context so the unchanged demo tests start clean.
+  const family=await browser.newPage();
+  family.on("pageerror",error=>errors.push(error.message));
+  await family.goto(page.url(),{waitUntil:"load"});
+  await family.evaluate(async()=>{
+    const G=window.PokeTree;
+    await G.saveGame.ready;
+    G.state.roster[0]=G.Pokemon.create({id:"partner1",species:"bulbasaur",level:32});
+    G.state.consumables["max-soup"]=1;
+    G.change("roster");
+  });
+  await family.locator("#nav-pokemon").click();
+  await family.locator("#partySelect button").first().click();
+  await family.locator("#pokemonEvolve").click();
+  await family.locator("#pokemonEvolve").click();
+  await family.locator("#pokemonDetailDialog [data-close-dialog]").first().click();
+  await family.locator("#nav-village").click();
+  await family.locator("#openWarehouse").click();
+  await family.locator('.warehouse-filter[data-category="consumable"]').click();
+  await family.locator(".warehouse-cell").click();
+  await family.locator("#warehouseUse").click();
+  await family.locator('#warehouseDialog [data-close-dialog="warehouseDialog"]').click();
+  await family.locator("#openDex").click();
+  await family.locator("#dexSpecies").selectOption("venusaur");
+  assert.match(await family.locator("#dexForms").innerText(),/거다이맥스 이상해꽃 · 동료/);
+  assert.match(await family.locator("#dexEggs").innerText(),/이상해씨의 알/);
+  assert.equal(await family.evaluate(()=>window.PokeTree.saveGame.save()),true);
+  await family.reload({waitUntil:"load"});
+  assert.equal(await family.evaluate(async()=>{
+    const G=window.PokeTree;
+    await G.saveGame.ready;
+    return G.state.roster[0].form;
+  }),"gmax");
+  await family.close();
+  assert.deepEqual(errors,[],"Family UI must not throw");
   // Region cards: two playable demos and four explicitly undesigned locked regions.
   await page.locator("#nav-exploration").click();
   assert.equal(await page.locator(".region-card").count(),6);
@@ -89,7 +124,7 @@ function server(){
     exp.party[0].pp=200;
     G.combat.step(exp);
   });
-  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),0);
+  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),18);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;

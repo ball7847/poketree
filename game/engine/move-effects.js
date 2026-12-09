@@ -13,14 +13,45 @@
     const r=rng();
     return r<.35?2:r<.70?3:r<.85?4:5;
   }
+  function resolve(move,weather){
+    const variant=move?.weatherVariants?.[weather?.kind];
+    return variant?{...move,...variant}:move;
+  }
+  const teams=(exp,user)=>user.side==="ally"?[exp.party,exp.enemies]:[exp.enemies,exp.party];
+  function addHazard(exp,side,hazard){
+    const hazards=exp.hazards||(exp.hazards=new Map());
+    const key=side+":"+hazard.id;
+    window.PokeTree.record(exp,hazards.has(key)?"장판 갱신 · "+hazard.id:"장판 생성 · "+hazard.id);
+    hazards.set(key,{...hazard,side,remaining:hazard.duration});
+  }
+  function endRoundHazards(exp,applyFaint){
+    for(const [key,hazard] of exp.hazards||[]){
+      const units=hazard.side==="ally"?exp.party:exp.enemies;
+      for(const unit of units){
+        if(unit.hp<=0||window.PokePokemon.template(unit.species,unit.form).form.types.includes(hazard.immuneType))continue;
+        const damage=Math.min(unit.hp,D.fixedValue(unit,unit,hazard.damage));
+        unit.hp-=damage;
+        window.PokeTree.record(exp,unit.name+" · 장판 고정 피해 "+damage);
+        if(unit.hp===0)applyFaint(unit);
+      }
+      if(--hazard.remaining===0){exp.hazards.delete(key);window.PokeTree.record(exp,"장판 종료 · "+hazard.id);}
+    }
+  }
+  function cancelCharge(exp,user){
+    if(!user.charge)return;
+    user.pp+=user.charge.paid;
+    user.charge=null;
+    window.PokeTree.record(exp,user.name+" · 충전 취소 (PP 반환)");
+  }
   function execute(exp,user,plan,applyFaint){
-    const G=window.PokeTree,move=plan.move;
+    const G=window.PokeTree,move=resolve(plan.move,exp.weather),charging=user.charge;
+    const release=charging?.move===plan.move;
     // Every recoil attack is single-target in PokeTree, including originally
     // spread moves. Reject invalid data rather than silently attacking a group.
     if(move.effect==="recoil"&&move.target!=="enemy")
       throw Error("반동 공격은 단일 적 대상이어야 합니다.");
     const quick=move.usage==="quick";
-    if(!quick&&(!Number.isFinite(user.pp)||user.pp<100))
+    if(!quick&&!release&&(!Number.isFinite(user.pp)||user.pp<100))
       return {failed:true,reason:"insufficient-pp"};
     const targets=window.PokeTargeting.candidates(exp,user,move);
     let chosen=targets;
@@ -32,9 +63,17 @@
       if(!t)return {failed:true};
       chosen=[t];
     }
-    if(!chosen.length)return {failed:true,reason:"no-target"};
-    if(!quick)user.pp-=100;
-    G.record(exp,user.name+" · "+move.name+(quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
+    if(!chosen.length){if(release)cancelCharge(exp,user);return {failed:true,reason:"no-target"};}
+    if(!quick&&!release)user.pp-=100;
+    if(!release&&move.charge&&move.charge.skipWeather!==exp.weather?.kind){
+      user.charge={move:plan.move,moveId:plan.moveId,paid:100};
+      G.record(exp,user.name+" · "+move.name+" 충전 시작 (PP -100)");
+      return {failed:false,charging:true};
+    }
+    if(release)user.charge=null;
+    G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
+    const [allies]=teams(exp,user);
+    let activated=false;
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){
@@ -43,10 +82,13 @@
          (["enemy","twoEnemies"].includes(move.target))&&S.grounded(target)){
         G.record(exp,target.name+" · 사이코필드로 우선도 기술 차단");continue;
       }
+      activated=true;
       const probability=S.accuracy(move,user,target);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
       if(move.effect==="heal"){
-        const actual=Math.min(target.maxHp-target.hp,healAmount(user,target,move.target==="allies"));
+        const ratio=move.healByWeather?.[exp.weather?.kind]??move.healByWeather?.default;
+        const amount=ratio?Math.floor(target.maxHp*ratio[0]/ratio[1]):healAmount(user,target,move.target==="allies");
+        const actual=Math.min(target.maxHp-target.hp,amount);
         target.hp+=actual;G.record(exp,target.name+" HP "+actual+" 회복");continue;
       }
       if(move.effect==="rank"){
@@ -74,7 +116,7 @@
           G.record(exp,move.name+" · "+(i+1)+"타 빗나감 · 연속 공격 종료");break;
         }
         // Confirmed PokeTree rule: run every hit, even after reaching 0 HP.
-        const result=D.roll(user,target,{move,weather:exp.weather,terrain:exp.terrain});
+        const result=D.roll(user,target,{move,weather:exp.weather,terrain:exp.terrain,onAbility:(unit,name)=>G.record(exp,unit.name+" · "+name+" 발동")});
         const actual=Math.min(target.hp,result.damage);
         target.hp=Math.max(0,target.hp-result.damage);
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
@@ -82,14 +124,25 @@
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
         if(result.damage>0&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
           G.record(exp,target.name+" · "+move.secondary.kind+" 상태이상");
+        if(actual>0&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
+          for(const change of move.hitRank.ranks){S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");}
+        }
         if(move.effect==="drain"&&actual>0){
-          const amount=Math.max(1,Math.floor(actual*move.drain));
+          const amount=move.tags?.includes("흡수")?Math.floor(actual*move.drain):Math.max(1,Math.floor(actual*move.drain));
           const recovered=Math.min(user.maxHp-user.hp,amount);
           user.hp+=recovered;G.record(exp,user.name+" HP "+recovered+" 흡수");
         }
         if(move.effect==="recoil")recoil+=actual;
       }
       if(target.hp===0)faintCandidates.add(target);
+    }
+    if(!activated){
+      if(release||!quick){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
+      return {failed:true,reason:"blocked"};
+    }
+    if(move.hazard)addHazard(exp,chosen[0].side,move.hazard);
+    if(move.allyRank)for(const ally of allies.filter(u=>u.hp>0)){
+      for(const change of move.allyRank){S.rank(ally,change.stat,change.stages);G.record(exp,ally.name+"의 "+change.stat+" 랭크 변화");}
     }
     if(move.effect==="recoil"&&recoil>0){
       const damage=Math.max(1,Math.floor(recoil*move.recoil));
@@ -104,5 +157,5 @@
     for(const target of faintCandidates)if(target!==user&&target.hp===0)applyFaint(target,target.side==="enemy");
     return {failed:false};
   }
-  window.PokeMoveEffects=Object.freeze({execute,healAmount,hitCount});
+  window.PokeMoveEffects=Object.freeze({execute,healAmount,hitCount,resolve,cancelCharge,endRoundHazards});
 })();

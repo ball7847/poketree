@@ -5,10 +5,17 @@
   "use strict";
   const keys=["hp","attack","defense","spAttack","spDefense","speed"];
   const normalTypes=window.POKE_SPECIES,natures=window.POKE_NATURES,experience=window.PokeExperience;
-  const named=(unit)=>unit.nickname||normalTypes[unit.species]?.name||unit.name||"포켓몬";
+  const named=(unit)=>unit.nickname||(unit.form!=="normal"&&normalTypes[unit.species]?.forms?.[unit.form]?.approved?normalTypes[unit.species].forms[unit.form].name:null)||normalTypes[unit.species]?.name||unit.name||"포켓몬";
   function template(species,form="normal"){
     const s=normalTypes[species];if(!s||!s.forms[form])throw Error("알 수 없는 종족 또는 폼: "+species+"/"+form);
     return {species:s,form:s.forms[form]};
+  }
+  function activeAbilities(unit){
+    const {species,form}=template(unit.species,unit.form);
+    const slots=unit.abilitySlots||[];
+    if(!form.replaceAbility)return [...new Set(slots)];
+    const hidden=species.forms.normal.abilities.find(ability=>ability.hidden)?.id;
+    return [...new Set([form.replaceAbility,...(slots.length===2&&hidden?[hidden]:[])])];
   }
   function stats(unit){
     if(!Number.isSafeInteger(unit.level)||unit.level<1)throw Error("레벨 범위 오류");
@@ -49,6 +56,12 @@
       nature,gender,growth:species.growth,level:config.level??1,experience:config.experience??0,
       iv,ev,toolSlots:Array.isArray(config.toolSlots)?config.toolSlots.slice(0,2):[null,null],pp:0,moves:[...(config.moves||[])],learnedMoves:[...new Set((config.learnedMoves||[]).filter(id=>id!==null))],bag:[],expedition:null,side:config.side||"ally",normalAttackCount:0,battleStatus:window.PokeBattleStatus?.create?.()??null
     };
+    const baseAbilities=species.forms.normal.abilities||[];
+    const standard=baseAbilities.find(ability=>!ability.hidden&&Object.hasOwn(window.POKE_ABILITIES||{},ability.id));
+    const slots=config.abilitySlots??(standard?[standard.id]:[]);
+    if(!Array.isArray(slots)||slots.length>2||slots.some(id=>!baseAbilities.some(ability=>ability.id===id)))
+      throw Error("특성 슬롯 오류");
+    unit.abilitySlots=[...slots];
     if(!Array.isArray(unit.moves)||unit.moves.length>2||unit.moves.some((id,slot)=>id!==null&&window.PokeMoveSlots.slot(id)!==slot))throw Error("장착 기술 정보 오류");
     if(typeof unit.id!=="string"||!unit.id.trim()||!Number.isSafeInteger(unit.level)||unit.level<1)throw Error("포켓몬 ID 또는 레벨 오류");
     if(!Number.isSafeInteger(unit.experience)||unit.experience<0)throw Error("경험치 오류");
@@ -101,5 +114,5 @@
     }
     return errors;
   }
-  window.PokePokemon=Object.freeze({keys,stats,create,named,ppGain,grantExperience,setNickname,attackCategory,normalAttackType,usedNormalAttack,validateSpecies,template,natures});
+  window.PokePokemon=Object.freeze({keys,stats,create,named,ppGain,grantExperience,setNickname,attackCategory,normalAttackType,usedNormalAttack,validateSpecies,template,activeAbilities,natures});
 })();

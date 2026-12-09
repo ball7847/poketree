@@ -24,9 +24,17 @@
     activeTab: "village",
     log: [], notifications: [], collected: [],
     technicalMachines:[],materialDex:[],materials:{},
+    dex:{},eggs:[],incubators:[],consumables:{},nextEggId:1,eggEnergy:null,
     toolInventory:{},toolQueue:[],toolQueueCapacity:3,toolNextId:1,toolLastAt:Date.now(),
     // Popup preparation state stays inside its UI module.
   };
+  function encounterCandidate(candidate,data=db){
+    const species=typeof candidate==="string"?candidate:candidate?.species;
+    const form=typeof candidate==="string"?"normal":candidate?.form??"normal";
+    const entry=data.species[species],shape=entry?.forms?.[form];
+    if(!shape)return null;
+    return {species,form,weight:shape.weight??(form==="normal"?entry.weight:0)};
+  }
   function validateData(data=db) {
     const errors=[];
     if(!data || !data.species || !data.regions || !Array.isArray(data.demoParty)) return ["기본 게임 데이터 누락"];
@@ -61,7 +69,10 @@
         if(!Array.isArray(loc.enemyCount)||Math.abs(loc.enemyCount.reduce((sum,a)=>sum+Number(a.weight||0),0)-100)>1e-9)errors.push("적 마릿수 확률 합계 오류: "+context);
         for(const a of loc.enemyCount||[])if(!Number.isInteger(a.value)||a.value<=0||!Number.isFinite(a.weight)||a.weight<0)errors.push("적 마릿수 가중치 오류: "+context);
         if(!Array.isArray(loc.species)||!loc.species.length)errors.push("등장 종족 없음: "+context);
-        for(const id of loc.species||[])if(!data.species[id]||data.species[id].weight<=0)errors.push("출현 비율 미설정 종족: "+context+"/"+id);
+        for(const id of loc.species||[]){
+          const candidate=encounterCandidate(id,data);
+          if(!candidate||!Number.isFinite(candidate.weight)||candidate.weight<=0)errors.push("출현 비율 미설정 종족: "+context+"/"+JSON.stringify(id));
+        }
       }
     }
     return errors;
@@ -118,5 +129,5 @@
     change("notification");
   }
   window.PokeTree = { db, $, state, choose, region, place, alive, text, change, batchChanges, onChange, record, notification,
-    validateData,Pokemon,Experience:window.PokeExperience,Damage:window.PokeDamage, DEMO: {recovery:8, bagCapacity:100} };
+    validateData,encounterCandidate,Pokemon,Experience:window.PokeExperience,Damage:window.PokeDamage, DEMO: {recovery:8, bagCapacity:100} };
 })();

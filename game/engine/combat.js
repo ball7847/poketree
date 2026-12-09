@@ -5,11 +5,20 @@
   const S=window.PokeBattleStatus,T=window.PokeTargeting,M=window.PokeMoveEffects;
   function speed(u){return S.speed(u);}
   function priority(order){return order?.move?.priority??0;}
+  function currentSpeed(exp,unit){
+    let value=exp.speeds.get(unit);
+    for(const id of Pokemon.activeAbilities(unit)){
+      const bonus=window.POKE_ABILITIES?.[id]?.speed;
+      if(bonus&&bonus.weather===exp.weather?.kind)value*=bonus.multiplier;
+    }
+    return value;
+  }
   function sortRemaining(exp){
     exp.order.sort((a,b)=>priority(exp.plans.get(b))-priority(exp.plans.get(a))||
-      exp.speeds.get(b)-exp.speeds.get(a)||(exp.tiebreak.get(a)-exp.tiebreak.get(b)));
+      currentSpeed(exp,b)-currentSpeed(exp,a)||(exp.tiebreak.get(a)-exp.tiebreak.get(b)));
   }
   function actionPlan(exp,u){
+    if(u.charge)return u.charge;
     const [quick,strong]=exp.roundMoves.get(u)||[];
     const id=exp.round===1&&quick?quick:u.pp>=100?strong:null;
     const move=window.POKE_MOVES[id];
@@ -32,18 +41,20 @@
       // Fixed action precedence only; TP is evaluated at the personal turn.
       exp.plans.set(u,actionPlan(exp,u));
     }
+    exp.orderWeather=exp.weather?.kind;
     exp.order=members;sortRemaining(exp);exp.turnIndex=0;
     record(exp,exp.round+"라운드 시작");
   }
   function startCombat(exp){
     const loc=G.place(exp),count=choose(loc.enemyCount,x=>x.weight).value;
     exp.enemies=Array.from({length:count},(_,i)=>{
-      const species=choose(loc.species,id=>db.species[id].weight);
-      return Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,level:5,side:"enemy"});
+      const {species,form}=choose(loc.species.map(id=>G.encounterCandidate(id)),candidate=>candidate.weight);
+      return Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,form,level:5,side:"enemy"});
     });
     // Revived allies can enter a later encounter with the same object identity.
     // Do not inherit the previous encounter's handled-faint marker.
     for(const member of exp.party)if(alive(member))member._faintedHandled=false;
+    exp.hazards=new Map();
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
     beginRound(exp);
@@ -58,11 +69,16 @@
   }
   function handleFaint(exp,u){
     if(u._faintedHandled)return;
-    u._faintedHandled=true;faint(exp,u);
-    if(u.side==="enemy")G.battleExperience.award(exp,u);
+    u._faintedHandled=true;M.cancelCharge(exp,u);faint(exp,u);
+    if(u.side==="enemy"){
+      G.progression?.registerDex(u,"encountered");
+      G.battleExperience.award(exp,u);
+    }
   }
   function clear(exp){
-    for(const u of [...exp.party,...exp.enemies])S.endBattle(u);
+    for(const u of [...exp.party,...exp.enemies]){M.cancelCharge(exp,u);S.endBattle(u);}
+    exp.hazards=null;
+    for(const u of exp.party)G.progression?.applyPending(u,exp);
     exp.order=[];exp.plans=null;exp.roundMoves=null;exp.tiebreak=null;exp.speeds=null;exp.turnIndex=0;exp.round=0;
   }
   function finish(exp){
@@ -84,7 +100,6 @@
   }
   function finalize(exp){
     if(!exp.party.some(alive)){
-      clear(exp);exp.enemies=[];
       G.exploration.recall(exp.id,"파티 전멸 · 탐험 종료");
     }else if(!exp.enemies.some(alive))finish(exp);
   }
@@ -99,8 +114,17 @@
     // Opening moves are fixed and PP independent; no late opening selection.
     const done=exp.order.slice(0,exp.turnIndex);
     const pending=exp.order.slice(exp.turnIndex).filter(alive);
-    let changed=!!exp.formPlanChanged;exp.formPlanChanged=false;
+    const weatherChanged=exp.orderWeather!==exp.weather?.kind;
+    let changed=!!exp.formPlanChanged||weatherChanged;
+    if(weatherChanged)for(const unit of pending){
+      for(const id of Pokemon.activeAbilities(unit)){
+        const ability=window.POKE_ABILITIES?.[id];
+        if(ability?.speed&&ability.speed.weather===exp.weather?.kind)record(exp,unit.name+" · "+ability.name+" 발동");
+      }
+    }
+    exp.formPlanChanged=false;exp.orderWeather=exp.weather?.kind;
     for(const u of pending){
+      if(u.charge)continue;
       const initial=exp.plans.get(u);
       if(initial&&initial.move.usage!=="quick"&&u.pp<100){
         exp.plans.set(u,null);changed=true;
@@ -117,6 +141,7 @@
     const unit=exp.order[exp.turnIndex++];
     if(!unit||!alive(unit))return;
     const interruption=S.beforeAction(unit);
+    if(interruption)M.cancelCharge(exp,unit);
     if(interruption==="confusion"){
       const amount=Damage.confusionDamage(unit);
       unit.hp=Math.max(0,unit.hp-amount);
@@ -125,10 +150,11 @@
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
       const plan=exp.plans.get(unit);
-      if(plan&&(plan.move.usage==="quick"||unit.pp>=100)){
+      if(plan&&(unit.charge||plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
-        const withTarget=T.selectTarget(exp,unit,plan);
-        if(withTarget)M.execute(exp,unit,withTarget,u=>handleFaint(exp,u));
+        const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather)});
+        if(withTarget)M.execute(exp,unit,{...withTarget,move:plan.move},u=>handleFaint(exp,u));
+        else if(unit.charge)M.cancelCharge(exp,unit);
         else record(exp,unit.name+" · 대상 없음 · 행동 실패 (PP 유지)");
       }else fallbackAttack(exp,unit);
     }
@@ -153,10 +179,11 @@
       record(exp,effect.unit.name+" · "+desc+" "+effect.amount);
       if(effect.unit.hp===0)handleFaint(exp,effect.unit);
     }
+    M.endRoundHazards(exp,u=>handleFaint(exp,u));
     for(const key of ["weather","terrain"]){
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}
     }
     finalize(exp);
   }
-  G.combat={start:startCombat,step};
+  G.combat={start:startCombat,step,clear};
 })();

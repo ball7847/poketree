@@ -2,8 +2,8 @@
  * established combat contract; legacy engine fixtures are not registered here. */
 (()=>{
  "use strict";
- const targets=Object.freeze({"광역-전체":"others","광역-아군":"allies","광역-상대":"enemies","단일-아군1체":"otherAlly","단일-적1체":"enemy","단일-적2체":"twoEnemies","자신":"self"});
- const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운"]);
+ const targets=Object.freeze({"광역-전체":"others","광역-아군":"allies","광역-상대":"enemies","단일-아군1체":"otherAlly","단일-적1체":"enemy","단일-적2체":"twoEnemies","자신":"self","필드":"field"});
+ const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판"]);
  const stats=["attack","defense","spAttack","spDefense","speed","accuracy","evasion"];
  const fail=message=>{throw Error("기술 태그 오류: "+message);};
  const has=(move,tag)=>Array.isArray(move?.tags)&&move.tags.includes(tag);
@@ -28,6 +28,30 @@
       (Object.hasOwn(spec,"minimum")&&!integer(spec.minimum)))fail("고정 피해 비율");
    return Object.freeze({...spec});
  }
+ const weathers=["sun","rain","sandstorm","snow"];
+ const statuses=["burn","poison","toxic","paralysis","freeze","sleep","confusion"];
+ const chance=value=>Number.isFinite(value)&&value>=0&&value<=100;
+ const positive=value=>Number.isSafeInteger(value)&&value>0;
+ function validateEffects(raw,h,damage){
+   if(raw.accuracy!==null&&raw.accuracy!==undefined&&!chance(raw.accuracy))fail("명중률");
+   if(raw.status!==undefined&&(!h("상태이상")||damage||!statuses.includes(raw.status)))fail("상태이상");
+   if(h("상태이상")&&!(damage?raw.secondary:raw.status))fail("상태이상 누락");
+   if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
+   if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
+   if(raw.hitRank&&(!damage||!h("랭크다운")||!chance(raw.hitRank.chance)))fail("공격 후 랭크다운");
+   if(raw.allyRank&&(!damage||!h("랭크업")))fail("진영 랭크업");
+   if(h("회복")!==!!raw.healByWeather||raw.healByWeather&&(!raw.healByWeather.default||
+     Object.entries(raw.healByWeather).some(([key,ratio])=>!["default",...weathers].includes(key)||
+     !Array.isArray(ratio)||ratio.length!==2||!ratio.every(positive))))fail("날씨별 회복");
+   if(h("날씨")!==!!raw.weather||raw.weather&&(!weathers.includes(raw.weather)||!positive(raw.duration)))fail("날씨");
+   if(raw.weatherVariants&&(!damage||Object.entries(raw.weatherVariants).some(([key,value])=>
+     !weathers.includes(key)||!value||Object.keys(value).some(k=>!["type","power"].includes(k))||
+     !positive(value.power)||value.type&&!Object.hasOwn(window.POKE_TYPE_CHART,value.type))))fail("날씨별 기술");
+   if(h("흡수")!==(raw.drain!==undefined)||raw.drain!==undefined&&(!(raw.drain>0)||raw.drain>1))fail("흡수 비율");
+   if(h("충전")!==!!raw.charge||raw.charge&&!weathers.includes(raw.charge.skipWeather))fail("충전");
+   if(h("장판")!==!!raw.hazard||raw.hazard&&(!raw.hazard.id||!positive(raw.hazard.duration)||
+     !Object.hasOwn(window.POKE_TYPE_CHART,raw.hazard.immuneType)))fail("장판");
+ }
  function compile(raw){
    if(!Array.isArray(raw.tags)||raw.tags.some(t=>!names.includes(t))||new Set(raw.tags).size!==raw.tags.length)fail("미등록 또는 중복 태그");
    const h=t=>has(raw,t);
@@ -37,7 +61,11 @@
    if(!["physical","special","status"].includes(raw.category))fail("분류");
    if(["effect","target","ranks","sunStages","sunRanks","fixedHits","criticalAgainstTypes","criticalAlways","criticalRankBonus","hitCount","criticalTypes"].some(k=>Object.hasOwn(raw,k)))fail("파생 필드 직접 지정");
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
-   if(rank===damage)fail("현재 지원되는 변화/공격 태그 조합 아님");
+   const primary=["랭크업","랭크다운","상태이상","회복","날씨"].filter(h);
+   if(!damage&&(primary.length!==1||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
+   if(damage&&((rank&&!raw.hitRank&&!raw.allyRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
+   if((targetTags[0]==="필드")!==h("날씨"))fail("필드/날씨 대상");
+   validateEffects(raw,h,damage);
    const damageType=damage?(raw.damageType??raw.category):undefined;
    if(damage&&!["physical","special","fixed"].includes(damageType))fail("피해 유형");
    if(!damage&&Object.hasOwn(raw,"damageType"))fail("직접 피해 없는 기술의 피해 유형");
@@ -62,7 +90,7 @@
    }else if(Object.hasOwn(raw,"critical"))fail("급소 태그 누락");
    if(!rank&&(Object.hasOwn(raw,"rank")||Object.hasOwn(raw,"conditions")))fail("랭크 태그 누락");
    const {rank:rankMap,conditions,hits:hitSpec,critical:critSpec,...fields}=raw;
-   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:rank?"rank":h("연속")?"multi":"damage"};
+   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":"damage"):(rank?"rank":h("회복")?"heal":h("날씨")?"weather":"status")};
    if(damage)result.damageType=damageType;
    if(fixedDamage)result.fixedDamage=fixedDamage;
    if(h("연속")){
@@ -74,7 +102,10 @@
      else if(critSpec.mode==="rank")result.criticalRankBonus=critSpec.bonus;
      else result.criticalAgainstTypes=Object.freeze([...critSpec.targetTypes]);
    }
-   if(rank){
+   if(damage&&raw.hitRank)result.hitRank={chance:raw.hitRank.chance,ranks:rankList(raw.hitRank.rank,-1)};
+   if(damage&&raw.allyRank)result.allyRank=rankList(raw.allyRank,1);
+   if(raw.hazard)result.hazard={...raw.hazard,damage:fixedSpec(raw.hazard.damage)};
+   if(rank&&!damage){
      const sign=h("랭크업")?1:-1;
      result.ranks=Object.freeze(rankList(rankMap,sign));
      if(conditions!==undefined){
@@ -93,6 +124,7 @@
    const type=typeCodes[Number(id.slice(2,4))],category=categoryCodes[Number(id.slice(4,6))];
    if(!type)fail("정의되지 않은 타입 코드: "+id);
    if(!category)fail("정의되지 않은 공격 분류 코드: "+id);
+   if(m.charge&&id.startsWith("QM"))fail("충전에는 강공 슬롯이 필요합니다: "+id);
    if(type!==m.type)fail("타입 코드와 type 불일치: "+id);
    if(category!==m.category)fail("공격 분류 코드와 category 불일치: "+id);
    return [id,Object.freeze({...compile(m),usage:id.startsWith("QM")?"quick":"strong"})];

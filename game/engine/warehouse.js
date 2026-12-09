@@ -1,5 +1,5 @@
 /* Warehouse reads existing source-of-truth inventories; it never duplicates stock.
- * No capacity cap, item consumption, or storage migration introduced here.
+ * Permanent form items are owned and consumed by the progression system.
  */
 (() => {
  "use strict";
@@ -21,6 +21,11 @@
        if(Number.isSafeInteger(count)&&count>0)
          out.push({key:"tool:"+id,id,category:"tool",name:data.name,count});
      }
+   if(category==="all"||category==="consumable")
+     for(const [id,name] of Object.entries(G.progression?.consumableNames||{})){
+       const count=G.state.consumables[id]||0;
+       if(count>0)out.push({key:"consumable:"+id,id,category:"consumable",name,count});
+     }
    return out;
  }
  function detail(category,id){
@@ -36,9 +41,10 @@
      const names={hp:"최대 HP",attack:"공격",defense:"방어",spAttack:"특수공격",spDefense:"특수방어",speed:"스피드"};
      for(const [stat,value] of Object.entries(tool.modifiers||{}))
        lines.push([names[stat]||stat,(value>=0?"+":"")+(value*100)+"%"]);
-   }
+   }else lines.push(["보유 수량",entry.count+"개"],["용도","영구 폼 변경"]);
    return {...entry,categoryName:categories[category],lines,description:
      category==="material"?"도구를 제작할 때 사용하는 재료입니다.":
+     category==="consumable"?"귀환한 기본형 이상해꽃에게 사용합니다. 사용하면 아이템을 1개 소비합니다.":
      "포켓몬이 장착할 수 있는 도구입니다. 현재 효과는 시연용 데이터입니다."};
  }
  G.warehouse={entries,detail,categories};

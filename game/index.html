@@ -23,6 +23,7 @@
   <script src="./engine/battle-status.js" defer></script>
   <script src="./engine/core.js" defer></script>
   <script src="./engine/techniques.js" defer></script>
+  <script src="./engine/progression.js" defer></script>
   <script src="./engine/regions.js" defer></script>
   <script src="./engine/tools.js" defer></script>
   <script src="./engine/save.js" defer></script>
@@ -60,7 +61,7 @@
       <section id="tab-village" class="tab-page" role="tabpanel" aria-labelledby="nav-village">
         <div class="page-heading"><h1>마을</h1><span class="tag">개발 중</span></div>
         <p class="notice"><strong>시연용 버전</strong> — 정식 자원·시설·생활 시스템은 아직 미구현입니다.</p>
-        <div class="panel"><h2>마을 시설</h2><div class="village-facilities"><button id="openWarehouse" type="button" class="facility-button"><span class="facility-symbol" aria-hidden="true">▣</span><strong>창고</strong><small>아이템 보관·조회</small></button><button id="openWorkshop" type="button" class="facility-button"><span class="facility-symbol" aria-hidden="true">⚒</span><strong>아이템 제작소</strong><small>제작 예약·수령</small></button></div></div>
+        <div class="panel"><h2>마을 시설</h2><div class="village-facilities"><button id="openWarehouse" type="button" class="facility-button"><span class="facility-symbol" aria-hidden="true">▣</span><strong>창고</strong><small>아이템 보관·조회</small></button><button id="openWorkshop" type="button" class="facility-button"><span class="facility-symbol" aria-hidden="true">⚒</span><strong>아이템 제작소</strong><small>제작 예약·수령</small></button><button id="openDex" class="facility-button" type="button"><strong>도감</strong><small>종족과 폼 등록 상태</small></button></div></div>
       </section>
       <section id="tab-pokemon" class="tab-page" role="tabpanel" aria-labelledby="nav-pokemon" hidden>
         <div class="page-heading"><h1>포켓몬</h1><span class="tag">시연용 포켓몬</span></div>
@@ -124,17 +125,26 @@
       <div><span>일반공격 유형</span><strong id="pokemonInfoCategory"></strong></div>
     </div>
     <p class="hint">PP 획득량은 현재 기본 계산값입니다. 특성별 보정은 추후 적용됩니다.</p>
+    <section class="panel"><p id="pokemonAbilities"></p><p id="pokemonEvolutionStatus" role="status"></p>
+      <button id="pokemonEvolve" type="button" hidden>진화</button></section>
     <section class="panel technique-section"><h3>도구 장착 (최대 2개)</h3><p class="hint">탐험에서 귀환한 상태에서만 변경 가능</p><div id="pokemonToolSlots" class="technique-list"></div><p id="pokemonToolMessage" class="hint" role="status"></p></section>
     <section class="panel technique-section"><h3>기술 장착 (최대 2개)</h3><p class="hint">탐험·전투·회복 중 기술 변경 가능 · 전투 중 변경은 다음 라운드부터 적용 · PP 유지</p><div id="pokemonMoveSlots" class="technique-list"></div><h3>습득 기술</h3><div id="pokemonLearnedMoves" class="technique-list"></div><p id="pokemonMoveMessage" role="status" class="hint"></p></section>
   </dialog>
   <dialog id="toolDialog" class="popup tm-dialog" aria-labelledby="toolTitle"><div class="section-title"><h2 id="toolTitle">아이템 제작소</h2><button type="button" class="popup-close" data-close-dialog="toolDialog" aria-label="닫기">×</button></div><p class="hint">도구명·수치·제작 시간·드롭은 시연용 데이터입니다.</p><section class="tool-crafting"><h3>제작 진행 <small id="toolCapacity"></small></h3><div id="toolCurrent"></div><div class="tool-progress"><div id="toolProgressFill"></div></div><p class="hint" id="toolTimeLeft">대기 중</p><div id="toolQueue" class="technique-list"></div><button id="toolClaimAll" class="secondary full-button" type="button">모두 수령</button></section><section class="tool-crafting"><h3>제작법</h3><label for="toolFilter">제작 목록 필터</label><select id="toolFilter"><option value="all">전체</option><option value="available">제작 가능</option><option value="unavailable">제작 불가</option><option value="locked">잠김</option></select><div id="toolRecipes" class="technique-list"></div></section><p id="toolMessage" class="hint" role="status"></p></dialog>
   <dialog id="toolCancelDialog" class="popup" aria-labelledby="toolCancelTitle"><h2 id="toolCancelTitle">제작 취소</h2><p id="toolCancelText">해당 작업을 취소하고 재료를 100% 돌려받을까요?</p><div class="buttons"><button id="toolCancelYes" type="button" class="primary">예</button><button id="toolCancelNo" type="button" class="secondary">아니요</button></div></dialog>
+  <dialog id="dexDialog" class="popup" aria-labelledby="dexTitle">
+    <div class="section-title"><h2 id="dexTitle">도감</h2><button class="popup-close" data-close-dialog="dexDialog" type="button" aria-label="닫기">×</button></div>
+    <label for="dexSpecies">포켓몬</label><select id="dexSpecies"></select>
+    <ul id="dexForms"></ul>
+    <h3>해금된 알 파밍 후보</h3><p id="dexEggs"></p>
+    <h3>부화 수령</h3><p id="eggQueueStatus"></p><div id="eggClaimList"></div>
+  </dialog>
   <dialog id="warehouseDialog" class="popup warehouse-dialog" aria-labelledby="warehouseTitle"><div class="section-title"><h2 id="warehouseTitle">창고</h2><button type="button" class="popup-close" data-close-dialog="warehouseDialog" aria-label="창고 닫기">×</button></div><div class="warehouse-toolbar" role="group" aria-label="아이템 종류 필터"><button type="button" class="warehouse-filter selected" data-category="all" aria-pressed="true">전체</button><button type="button" class="warehouse-filter" data-category="material" aria-pressed="false">재료</button><button type="button" class="warehouse-filter" data-category="tool" aria-pressed="false">도구</button><button type="button" class="warehouse-filter" data-category="consumable" aria-pressed="false">소모품</button></div><div class="warehouse-sortbar"><label for="warehouseSort">아이템 이름 정렬</label><select id="warehouseSort" aria-label="아이템 이름 정렬"><option value="asc">오름차순 (가나다)</option><option value="desc">내림차순 (역순)</option></select></div><div id="warehouseItems" class="warehouse-grid" aria-label="창고 아이템 목록"></div><p id="warehouseEmpty" class="warehouse-empty" hidden>해당하는 아이템이 없습니다.</p><p class="warehouse-footnote">탐험 전리품은 귀환 후, 제작 아이템은 수령 후 창고에 반영됩니다.</p></dialog>
   <dialog id="warehouseDetailDialog" class="popup warehouse-detail-dialog" aria-labelledby="warehouseDetailName">
     <div class="section-title"><h2 id="warehouseDetailName">아이템 정보</h2><button type="button" class="popup-close" data-close-dialog="warehouseDetailDialog" aria-label="아이템 정보 닫기">×</button></div>
     <div id="warehouseDetailIcon" class="warehouse-detail-icon" aria-hidden="true"></div>
     <p id="warehouseDetailCategory" class="warehouse-detail-category"></p>
-    <div id="warehouseDetailInfo" class="warehouse-detail-info"></div><p id="warehouseEquipMessage" class="hint" role="status"></p><button type="button" id="warehouseEquip" class="primary full-button" hidden>장착</button>
+    <div id="warehouseDetailInfo" class="warehouse-detail-info"></div><p id="warehouseEquipMessage" class="hint" role="status"></p><label id="warehouseFormTarget" hidden>사용 대상 <select id="warehouseFormUnit"></select></label><button type="button" id="warehouseUse" class="primary full-button" hidden>사용</button><button type="button" id="warehouseEquip" class="primary full-button" hidden>장착</button>
     <button type="button" id="warehouseDetailClose" class="secondary full-button">닫기</button>
   </dialog>
   <dialog id="notificationsDialog" class="popup" aria-labelledby="notificationsTitle">

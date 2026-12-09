@@ -16,11 +16,13 @@
    return roster.map(u=>({
      id:u.id,species:u.species,form:u.form,level:u.level,experience:u.experience,
      nature:u.nature,gender:u.gender,nickname:u.nickname,iv:u.iv,ev:u.ev,
+     abilitySlots:[...u.abilitySlots],
+     ...(u.evolutionPending?{evolutionPending:u.evolutionPending,evolutionLostHp:u.maxHp-u.hp}:{}),
      learnedMoves:[...u.learnedMoves],moves:[...u.moves],toolSlots:[...G.tools.slots(u)]
    }));
  }
  function snapshot(){
-   return {version:VERSION,roster:storedRoster(G.state.roster),
+   return {version:VERSION,familyRegistration:1,roster:storedRoster(G.state.roster),...G.progression?.snapshot(),
      technicalMachines:[...G.state.technicalMachines],materialDex:[...G.state.materialDex],
      materials:{...G.state.materials},collected:[...G.state.collected],
      unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],...G.tools.snapshot()};
@@ -29,24 +31,32 @@
    if(!raw||![1,2,VERSION].includes(raw.version)||!Array.isArray(raw.roster))return null;
    const T=G.techniques,P=G.Pokemon;
    const roster=[];
+   const legacy=raw.version<3||raw.familyRegistration!==1;
    for(const entry of raw.roster){
      if(!entry||!Object.hasOwn(G.db.species,entry.species)||!entry.id||roster.some(u=>u.id===entry.id))return null;
-     // v1/v2 executable IDs are retired, even if reused in a future release.
+     // Historical executable IDs remain retired, even if reused by an approved definition.
      const previous=Array.isArray(entry.learnedMoves)?entry.learnedMoves:[];
-     const learned=allowed(previous,id=>raw.version<3?Object.hasOwn(T.imported.moves,id):T.knownMove(id));
-     const moves=raw.version<3?[]:(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
+     const learned=allowed(previous,id=>legacy?Object.hasOwn(T.imported.moves,id):T.knownMove(id));
+     const moves=legacy?[]:(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
      while(moves.length&&moves[moves.length-1]===null)moves.pop();
      const unit=P.create({...entry,learnedMoves:learned,moves,toolSlots:[null,null],side:"ally",restoreLearnsets:true});
      unit.toolSlots=Array.isArray(entry.toolSlots)?entry.toolSlots.slice(0,2):[null,null];
+     if(!legacy&&entry.evolutionPending!=null){
+       if(G.progression?.evolution(unit)?.to!==entry.evolutionPending||
+         !Number.isSafeInteger(entry.evolutionLostHp)||entry.evolutionLostHp<0)throw Error("진화 예약 저장 오류");
+       unit.evolutionPending=entry.evolutionPending;
+       unit.evolutionLostHp=entry.evolutionLostHp;
+     }
      T.initialize(unit,{acquisition:false});roster.push(unit);
    }
-   if(roster.length!==G.state.roster.length||roster.length===0)return null;
+   if(roster.length>3||(legacy&&roster.length!==3))return null;
    const materialDex=allowed(raw.materialDex,id=>Object.hasOwn(T.data.materials,id));
    return {
      roster,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
        [id,materialDex.includes(id)&&Number.isSafeInteger(raw.materials?.[id])&&raw.materials[id]>=0?raw.materials[id]:0])),
      collected:allowed(raw.collected,x=>typeof x==="string"),
+     ...G.progression?.prepareRestore(raw),
      ...G.tools.prepareRestore(raw,roster),
      ...G.regions.prepareRestore(raw.unlockedRegions,raw.bossFirstWins)
    };
@@ -69,6 +79,7 @@
    let model;
    try{model=prepare(raw);}catch(e){return false;}
    if(!model)return false;
+   try{G.progression?.resolveInterrupted(model);}catch(e){return false;}
    apply(model);return true;
  }
  function signature(value){
@@ -129,8 +140,8 @@
  }
  function normalizedPayload(model){
    const {roster,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
-     technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins}=model;
-   return {version:VERSION,roster:storedRoster(roster),toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
+     technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,...progression}=model;
+   return {version:VERSION,familyRegistration:1,roster:storedRoster(roster),...progression,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
      technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins};
  }
  function initializeRecord(){
@@ -138,8 +149,9 @@
      read(STORE,KEY,record=>{
        if(record!==undefined){
          const model=readRecord(record);
+         const evolved=G.progression?.resolveInterrupted(model);
          // Persist offline completions, but avoid writing for a clock-only update.
-         if(model.toolQueue.some(job=>job.status==="done"&&
+         if(evolved||model.toolQueue.some(job=>job.status==="done"&&
             record.payload.toolQueue?.find(saved=>saved.uid===job.uid)?.status!=="done")){
            record={...record,revision:nextRevision(record.revision),payload:normalizedPayload(model)};
            put(STORE,KEY,record);
@@ -162,6 +174,7 @@
          }
          const model=prepare(previous);
          if(!model)throw Error("이전 저장 데이터 오류");
+         G.progression?.resolveInterrupted(model);
          const migrated={format:1,revision:nextRevision(legacyRevision),payload:normalizedPayload(model),legacyOriginal:raw};
          put(STORE,KEY,migrated);
          finish({record:migrated,model});

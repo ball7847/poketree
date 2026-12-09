@@ -23,5 +23,35 @@
    if(!available.length)list.append(el("p","hint","습득 기술 없음"));
    G.text("pokemonMoveMessage",blocked||"");
  }
+ const dexDialog=$("dexDialog"),select=$("dexSpecies");
+ const statusNames={unseen:"미조우",encountered:"조우",owned:"동료"};
+ function renderDex(){
+   const id=select.value;
+   if(!id)return;
+   const species=G.db.species[id];
+   $("dexForms").replaceChildren(...Object.entries(species.forms).map(([form,row])=>
+     el("li","",(form==="normal"?species.name:row.name)+" · "+statusNames[G.progression.dexStatus(id,form)])));
+   G.text("dexEggs",G.progression.eggCandidates().map(id=>G.db.species[id].name+"의 알").join(", ")||"해금된 후보 없음");
+   G.text("eggQueueStatus","대기 중인 알 "+G.state.eggs.length+"개");
+   $("eggClaimList").replaceChildren(...G.state.incubators.map(job=>{
+     const button=el("button","",job.readyAt<=Date.now()?"완료된 알 수령":"부화 중");
+     button.type="button";button.disabled=job.readyAt>Date.now();
+     button.addEventListener("click",()=>{
+       const error=G.progression.claimEgg(job.egg.id);
+       renderDex();
+       if(error)G.text("eggQueueStatus",error);
+     });
+     return button;
+   }));
+ }
+ $("openDex").addEventListener("click",()=>{
+   if(!select.options.length)select.append(...Object.entries(G.db.species).map(([id,s])=>{
+     const option=el("option","",String(s.dex).padStart(4,"0")+" · "+s.name);
+     option.value=id;return option;
+   }));
+   renderDex();G.uiNav.open("dexDialog",$("openDex"));
+ });
+ select.addEventListener("change",renderDex);
+ G.onChange(type=>{if(type==="progression"&&dexDialog.open)renderDex();});
  G.uiTechniques={renderPokemon};
 })();

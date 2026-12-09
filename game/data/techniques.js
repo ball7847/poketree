@@ -1,8 +1,18 @@
 /* User-approved game learnsets are independent of immutable original references.
- * No family, move, level or evolution path has been approved for registration yet.
  * See dev-guide/design-summary.md for the schema and acquisition rules.
  */
-window.POKE_GAME_LEARNSETS=Object.freeze({});
+(() => {
+ const ids=["QM010101","QM120301","SM120101","QM040301","SM120102","QM010301","SM120301","QM100301",
+   "SM010201","SM120201","SM040201","SM050201","QM040302","SM050101","SM120202"];
+ const levels=[1,5,10,15,20,25,30,35,40,50,60,70,80,90,100];
+ const shared=Object.freeze(ids.map((id,index)=>Object.freeze([id,levels[index]])));
+ window.POKE_GAME_LEARNSETS=Object.freeze({
+   bulbasaur:{normal:{level:shared}},
+   ivysaur:{normal:{level:shared,previous:["bulbasaur","normal"]}},
+   venusaur:{normal:{level:shared,previous:["ivysaur","normal"]},mega:{baseForm:"normal"},
+     gmax:{baseForm:"normal",formOnly:[["SM120203",1],["SM040202",1],["SM050202",1]]}}
+ });
+})();
 window.POKE_TECH_DATA=Object.freeze({
   // Historical save compatibility only: these unlocks are no longer usable.
   legacyTmIds:Object.freeze(["thunderbolt","swift","gust","quick-attack"]),

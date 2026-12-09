@@ -19,7 +19,7 @@ test("every species creates valid stats, verified demo encounters remain unchang
    assert.ok(p.maxHp>0&&p.attack>0);
   }
  }
- assert.equal(G.db.species.bulbasaur.weight,0);
+ assert.equal(G.db.species.bulbasaur.weight,333);
  assert.equal(G.db.regions.windy.locations.road.species.length,4);
 });
 test("passive abilities/evolution/form data and source lineage accessible",()=>{
