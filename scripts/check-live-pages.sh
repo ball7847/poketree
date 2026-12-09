@@ -18,7 +18,7 @@ for i in $(seq 1 12); do
   ok=true
   for p in "${paths[@]}"; do
     url="${base}${p}"
-    code="$(fetch_status "$url" /dev/null || true)"
+    if ! code="$(fetch_status "$url" /dev/null)"; then code=unavailable; fi
     if [[ "$code" != "200" ]]; then
       echo "Attempt ${i}: ${url} HTTP ${code:-unavailable}"
       ok=false
@@ -27,7 +27,7 @@ for i in $(seq 1 12); do
 
   url="${base}deploy-revision.txt"
   : > "$revision_file"
-  code="$(fetch_status "$url" "$revision_file" || true)"
+  if ! code="$(fetch_status "$url" "$revision_file")"; then code=unavailable; fi
   if [[ "$code" != "200" ]]; then
     echo "Attempt ${i}: ${url} HTTP ${code:-unavailable}"
     ok=false
