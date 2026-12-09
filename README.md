@@ -13,12 +13,14 @@
 
 ## 다음 대화에서 이어서 개발
 
-- **[2026-11-13 최신 인수인계 문서](dev-guide/handoff.md)** — 확정 UI·탐험 규칙, 코드 구조, 미정 기능, GitHub Pages 경로, 다음 작업 가이드.
+- **[최신 인수인계 문서](dev-guide/handoff.md)** — 확정 UI·탐험 규칙, 코드 구조, 미정 기능, GitHub Pages 경로, 다음 작업 가이드.
 - 현재 탐험 지역 **6개 카드와 해금·파티별 이동 횟수**, 전국도감 종족 원본 **1,025종**, 창고·제작소·포켓몬 장착과 기존 전투·레벨 엔진이 구현되어 있다. 최초 2지역만 임시 데이터로 탐험 가능하며 후속 지역 출현 콘텐츠는 미확정.
 - 404 이력: 배포 시 `game/` 폴더 경로를 유지해야 한다. `.github/workflows/deploy-pages.yml`에서 `_site/index.html`과 `_site/game/`을 함께 복사한다. 사용자가 수정 후 정상 접속을 확인했다.
 
 ## 개발 및 실행
-- [브라우저 웹게임 실행 파일](game/index.html) — 저장소를 내려받아 `game/index.html`을 브라우저에서 열면 실행. (GitHub 파일 보기 페이지는 게임 실행 페이지가 아님)
+- [브라우저 웹게임 실행 파일](game/index.html) — 로컬에서는 HTTP 서버를 권장한다. GitHub 파일 보기 페이지는 게임 실행 페이지가 아니다.
+- [Codex 및 개발 에이전트 지침](AGENTS.md)
+- [로컬 실행 및 전체 테스트 안내](tests/README.md)
 - [개발가이드 및 구현 원칙](dev-guide/README.md)
 - [개발 단계·테스트 및 미확정 분리](dev-guide/implementation-plan.md)
 
