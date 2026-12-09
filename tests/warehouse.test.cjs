@@ -9,13 +9,13 @@ function boot(){
 test("warehouse empty by default, categories filter independent and count zero excluded",()=>{
  const G=boot(),W=G.warehouse;assert.equal(W.entries().length,0);
  G.techniques.discover("ore",3);G.techniques.discover("leaf",1);
- G.tools.add("training-band",2);G.techniques.unlock("gust");
- assert.equal(W.entries().length,4);
+ G.tools.add("training-band",2);G.state.technicalMachines.push("gust");
+ assert.equal(W.entries().length,3);
  assert.equal(W.entries("material").length,2);
  assert.equal(W.entries("tool").length,1);
- assert.equal(W.entries("tm").length,1);
+ assert.equal(W.entries("tm").length,0);
  assert.equal(W.entries("unknown").length,0);
- assert.equal(W.entries("tm")[0].count,null);
+ assert.equal(W.detail("tm","gust"),null);
  G.state.materials.leaf=0;assert.equal(W.entries("material").length,1);
 });
 test("detail reports total/equipped/available stock without duplicating inventory",()=>{
@@ -48,13 +48,13 @@ test("reserved materials decrement immediately; crafted tools wait until claimed
 });
 test("existing save restoration preserves warehouse inventory without a separate warehouse store",()=>{
  const G=boot(),W=G.warehouse;
- G.techniques.discover("ore",4);G.tools.add("guard-charm",2);G.techniques.unlock("swift");
+ G.techniques.discover("ore",4);G.tools.add("guard-charm",2);G.state.technicalMachines.push("swift");
  const save=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
  G.state.materials.ore=0;G.state.toolInventory["guard-charm"]=0;G.state.technicalMachines=[];
  assert.equal(G.saveGame.restore(save),true);
  assert.equal(W.entries("material")[0].count,4);
  assert.equal(W.entries("tool")[0].count,2);
- assert.equal(W.entries("tm")[0].name,"스피드스타");
+ assert.equal(W.entries("tm").length,0);assert.ok(G.state.technicalMachines.includes("swift"));
 });
 test("HTML has village facilities, warehouse modal, filters, equip action, and four navigation tabs",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../game/index.html"),"utf8");
@@ -63,7 +63,7 @@ test("HTML has village facilities, warehouse modal, filters, equip action, and f
  assert.doesNotMatch(html,/id="nav-warehouse"/);assert.doesNotMatch(html,/id="tab-warehouse"/);
  assert.match(html,/id="openWarehouse"/);assert.match(html,/id="openWorkshop"/);
  assert.match(html,/id="warehouseDialog"/);assert.match(html,/id="warehouseSort"/);
- assert.match(html,/data-category="consumable"/);assert.match(html,/id="warehouseEquip"/);
+ assert.match(html,/data-category="consumable"/);assert.doesNotMatch(html,/data-category="tm"|id="openTmPanel"|id="tmDialog"/);assert.match(html,/id="warehouseEquip"/);
  assert.match(html,/id="warehouseDetailDialog"/);assert.match(html,/id="warehouseItems"/);
  assert.match(nav,/warehouseDialog/);assert.match(nav,/\["village","pokemon","exploration","records"\]/);
  assert.match(css,/\.warehouse-grid\{[^}]*grid-template-columns:repeat\(4/);

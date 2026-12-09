@@ -29,6 +29,7 @@ function boot(){
   for(const name of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
     vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",name),"utf8"),context,{filename:name});
     if(name==="data/moves.js"){require("./fixtures/retired-moves.cjs")(context);ctx.window.POKE_MOVES=Object.freeze({...ctx.window.POKE_MOVES,...legacyFixtures});}
+    if(name==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(context);
   }
   return {G:ctx.window.PokeTree,ctx};
 }
