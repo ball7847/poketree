@@ -1,35 +1,15 @@
-/* Chromium UI smoke regression: actual clicks against the deployed-layout local static build.
- * Run: npm install --no-save playwright-core && node tests/browser-smoke.cjs
- */
+/* Chromium UI smoke regression against the Pages artifact. */
 const assert=require("node:assert/strict");
-const fs=require("node:fs");
-const http=require("node:http");
 const path=require("node:path");
-const {execFileSync}=require("node:child_process");
 const {chromium}=require("playwright-core");
+const {chromePath}=require("../scripts/browser-env.cjs");
+const {createStaticServer,staticRoute}=require("../scripts/serve.cjs");
 const root=path.resolve(__dirname,"../_site");
 const previous=process.env.POKETREE_PREVIOUS_BUILD;
-function chromePath(){
- for(const cmd of ["google-chrome","google-chrome-stable","chromium","chromium-browser"]){
-  try{return execFileSync("which",[cmd],{encoding:"utf8"}).trim();}catch{}
- }
- throw Error("Chromium/Chrome executable not found on runner");
-}
 function server(){
- return http.createServer((req,res)=>{
-   const url=new URL(req.url,"http://localhost");
-   const rel=decodeURIComponent(url.pathname).replace(/^\/+/, "")||"index.html";
-   const old=previous&&rel.startsWith("previous/");
-   const base=old?path.resolve(previous):root;
-   const target=path.resolve(base,old?rel.slice("previous/".length):rel);
-   if(!(target===base||target.startsWith(base+path.sep))){res.writeHead(403);res.end();return;}
-   fs.readFile(target,(err,buf)=>{
-     if(err){res.writeHead(404);res.end();return;}
-     const ext=path.extname(target);
-     const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
-     res.writeHead(200,{"content-type":mime[ext]||"application/octet-stream"});res.end(buf);
-   });
- });
+ return createStaticServer(route=>previous&&route.startsWith("/previous/")
+   ?staticRoute(path.resolve(previous),route.slice("/previous".length))
+   :staticRoute(root,route));
 }
 (async()=>{
  const srv=server();await new Promise(resolve=>srv.listen(0,"127.0.0.1",resolve));

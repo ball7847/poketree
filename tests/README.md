@@ -1,41 +1,36 @@
-# PokeTree 개발 및 회귀 테스트 실행 안내
+# PokeTree 개발 및 회귀 테스트
 
-기준 환경: Node.js 22, playwright-core 1.58.2, Bash 및 PATH에 등록된 Chrome/Chromium. 마지막 안정화 로컬 보고는 Node 테스트 173/173 통과다. 숫자는 이후 변경될 수 있다.
+## 환경과 명령
 
-## 로컬 실행 및 검증
+- Node.js 기준 버전은 [.nvmrc](../.nvmrc), 개발 의존성은 [package-lock.json](../package-lock.json)에 고정한다.
+- 전체 검증에는 npm, Bash, Git, tar, curl, Chrome 또는 Chromium이 필요하다. Chrome 실행 파일은 PATH에서 찾거나 `POKETREE_CHROMIUM_PATH`로 지정한다. 브라우저 버전은 환경별로 달라질 수 있다.
+- Linux와 GitHub Actions를 기준으로 검증한다. Windows에서는 WSL 또는 Bash·tar·curl이 제공되는 환경에서 같은 npm 명령을 사용할 수 있다. Windows 네이티브 환경은 검증하지 않았다.
 
-저장소 루트에서 실행한다. Bash 명령은 Linux/WSL/Git Bash 등 호환 환경을 사용한다.
+| 명령 | 실행 결과 |
+|---|---|
+| `npm ci` | 잠금 파일에 맞춰 개발 의존성 설치 |
+| `npm run env` | Node·npm·Playwright·브라우저 버전과 브라우저 경로 출력 |
+| `npm run dev` | 원본 파일을 제공하는 루프백 HTTP 서버 |
+| `npm run build` | GitHub Pages 정적 아티팩트인 `_site` 생성 |
+| `npm run preview` | 이미 생성한 `_site`의 로컬 미리보기 |
+| `npm test` | Pages 빌드 후 전체 Node 자동 테스트 |
+| `npm run test:node` | 이미 빌드한 아티팩트로 전체 Node 자동 테스트 |
+| `npm run test:browser` | 빌드 후 Chromium 스모크·회귀 실행. 이전 빌드는 수동 지정 시에만 포함 |
+| `npm run test:compat` | 빌드 후 실제 이전 버전을 준비해 전체 Chromium 회귀 및 저장 호환성 검증 |
+| `npm run verify` | 한 번 빌드한 뒤 읽기 전용 감사·전체 Node 테스트·Chromium 및 이전 빌드 검증 |
+| `npm run audit` | 기존 원본과 증거 기록을 읽어 감사 결과 출력 |
+| `npm run audit:write` | 추적 파일 `data-audit/verification-report.json`을 갱신하는 명시 명령 |
 
-```bash
-node --version
-git status --short
-bash scripts/prepare-pages.sh
-node --test tests/*.test.cjs
-npm install --no-save --no-package-lock playwright-core@1.58.2
-node tests/browser-smoke.cjs
-```
+서버 주소는 개발 모드 `http://127.0.0.1:3000/game/`, Pages 미리보기 `http://127.0.0.1:4173/game/`다. 포트 변경 예시는 `npm run dev -- --port 3001`이다. 개발 서버는 소스 변경을 다음 요청에 반영한다. Pages 미리보기는 재빌드 후 파일이 갱신된다.
 
-- prepare-pages.sh는 _site를 다시 생성한다. Node 테스트 중 Pages 관련 검사는 이 빌드 결과를 사용한다.
-- 브라우저 테스트는 _site를 로컬 HTTP 서버로 제공하고 실제 Chromium 조작을 수행한다. Chrome/Chromium 실행 파일을 PATH에서 찾을 수 있어야 한다.
-- 개발 중 빠른 확인: 예를 들어 node --test tests/engine.test.cjs 또는 node --test tests/tools.test.cjs. 전체 회귀 대신 사용할 수는 없다.
-- 개발용 화면을 별도 HTTP 서버로 실행할 수 있다. Python 3이 설치되어 있다면 빌드 후 python -m http.server 8000 --bind 127.0.0.1 --directory _site 를 실행하고 http://127.0.0.1:8000/game/ 에 접속한다. file://는 저장소 동작이 브라우저마다 달라 권장하지 않는다.
+## 이전 빌드 저장 호환성
 
-## 실제 이전 빌드 호환성
+`npm run test:compat`와 `npm run verify`는 고정 커밋 `96ca271d63e6d8dac6a4f0607ab85a20f6fd21f1`의 게임 파일을 임시 디렉터리에 추출한다. Git 객체가 없으면 origin에서 해당 커밋을 가져온다. 신규·이전 버전을 같은 로컬 출처에서 실행해 IndexedDB 이전, 이전 탭 쓰기의 격리, 진행 데이터 및 원문 보존을 확인한다. 준비나 검증에 실패하면 명령도 실패한다.
 
-이전 저장 방식과의 동시 실행 검증은 선택적 환경 변수를 사용한다. 검증할 구버전을 별도 디렉터리에 준비하고 그 디렉터리에 game/index.html이 있는지 확인한다.
+직접 준비한 디렉터리는 Bash에서 `POKETREE_PREVIOUS_BUILD=/absolute/path/to/build npm run test:compat`로 지정한다. 디렉터리에는 `game/index.html`이 있어야 한다. 자동 생성 임시 자료는 검사 후 정리하며, 제공한 디렉터리는 보존한다. 일반 브라우저 검사에서 이전 빌드를 지정하지 않으면 호환성 부분은 실행되지 않는다.
 
-```bash
-POKETREE_PREVIOUS_BUILD=/absolute/path/to/previous-build node tests/browser-smoke.cjs
-```
+## CI 및 배포
 
-환경 변수가 없으면 실제 이전 빌드 동시 실행 검사는 생략된다. 일반 Chromium 통과와 구버전 호환성 통과를 구분한다.
-
-## 데이터 감사 및 CI
-- node scripts/audit-pokemon-data.cjs --write 는 data-audit/verification-report.json을 갱신할 수 있다. 실행 후 git diff로 변경을 확인한다. 원본 자료 대조가 완료되었다는 의미는 아니다.
-- .github/workflows/test.yml: 전체 Node 및 Chromium 검증.
-- .github/workflows/deploy-pages.yml: 검증한 Pages 아티팩트 단일 배포, 공개 URL과 배포 SHA 검증. PR에서는 정식 배포하지 않는다.
-- 실제 배포 검증은 Actions의 Verify public URLs and deployed revision 결과를 확인한다.
-- 테스트는 저장 이전·다중 탭·트랜잭션 실패·제작·전투·탐험·데이터 및 배포 경로를 포함한다. 미구현 콘텐츠, Safari/Firefox 및 모바일 실기기, 강제 종료 시 미완료 저장은 보장하지 않는다.
-
-## 작업 마무리
-git status 및 diff를 확인하여 _site, node_modules 등 로컬 생성물이나 승인하지 않은 데이터 변경을 커밋하지 않는다. 검증하지 않은 환경과 스킵된 테스트를 보고한다. 최신 규칙은 ../AGENTS.md 및 ../dev-guide/handoff.md를 참조한다.
+- [Pages 워크플로](../.github/workflows/deploy-pages.yml)가 [공통 검증 워크플로](../.github/workflows/test.yml)를 호출한다. 코드·데이터·도구 변경은 전체 검증을 실행한다. 문서만 변경한 경우 엔진·Pages 경로·공개 검사 스크립트 회귀를 실행한다.
+- 코드를 검증하는 CI는 lockfile 키로 npm 다운로드 캐시를 재사용한다. `main` 배포는 검증한 아티팩트 한 개를 올리고 공개 URL 8개의 HTTP 200과 배포 SHA를 확인한다. PR에서는 Pages 게시를 실행하지 않는다.
+- 감사 결과는 현재 증거 기록의 정합성을 뜻한다. 모든 종의 원작 대조 완료를 의미하지 않는다. [개발 규칙](../AGENTS.md) · [최신 인수인계](../dev-guide/handoff.md)

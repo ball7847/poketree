@@ -13,10 +13,10 @@
 - 원본 데이터와 런타임 투영을 구분하며 승인 없는 재수집, 대량 덮어쓰기, 원본 검증 완료 주장 금지.
 
 ## 검증
-- Node 22 및 playwright-core 1.58.2를 현재 기준으로 사용한다. 정확한 로컬 검증 버전은 결과에 기록한다.
-- 명령 및 환경 조건: tests/README.md 참조. 빠른 관련 테스트 후 변경 범위에 맞는 전체 테스트를 수행한다. 코드 변경의 병합 전 전체 Node 및 Chromium CI를 확인한다.
-- 이전 빌드 저장 호환성 변경 시 POKETREE_PREVIOUS_BUILD를 지정하여 실제 구버전 브라우저 검증을 실행한다. 지정하지 않은 일반 CI는 이 검사를 건너뛸 수 있으므로 통과로 집계하지 않는다.
-- 테스트를 삭제하거나 조건을 약화하여 통과시키지 않는다. 데이터 감사 --write는 추적 파일을 갱신할 수 있으므로 git diff를 확인한다.
+- Node 기준은 [.nvmrc](.nvmrc), 개발 의존성 기준은 [package-lock.json](package-lock.json)이다. `npm ci`로 설치하고 실제 검증 버전을 기록한다.
+- [테스트 안내](tests/README.md)의 명령을 사용한다. `npm run verify`는 Pages 빌드, 읽기 전용 감사, 전체 Node 테스트, Chromium 및 실제 이전 빌드 검증을 실행한다. CI 통과 후 병합한다.
+- `npm run test:browser`에서 이전 빌드 검사가 생략될 수 있다. `npm run test:compat`와 `npm run verify`는 이전 빌드를 자동 준비하며 준비 실패는 검증 실패다. 테스트 조건을 약화하지 않는다.
+- `npm run audit:write`는 추적 감사 보고서를 갱신할 수 있으므로 결과 diff를 확인한다.
 - 배포는 GitHub Actions 단일 경로를 유지한다. 실제 성공한 CI/공개 검증 로그와 deploy-revision.txt의 SHA를 확인한다. 실패 또는 권한 부족을 숨기지 않는다.
 
 ## 종료 및 보고
