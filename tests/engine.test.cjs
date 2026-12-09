@@ -547,8 +547,8 @@ test("PP loss never lets the same Pokémon act twice in a round",()=>{
  assert.equal(e.turnIndex,2);
  G.combat.step(e);
  assert.ok(e.round===1||e.mode!=="combat");
- const log=e.logs.filter(l=>l.message.includes(" → "));
- assert.equal(log.filter(l=>l.message.startsWith(first.name+" → ")).length,1);
+ // Count actions by individual, not by species display name (enemies may share it).
+ assert.equal(first.normalAttackCount,1);
 });
 
 test("effect: healing full HP still spends 100 PP but cannot exceed max HP",()=>{
