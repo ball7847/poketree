@@ -1,18 +1,28 @@
 const assert=require("node:assert/strict");
 
 const key="poketree-save-v1";
-const stored=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+const record=page=>page.evaluate(key=>new Promise((resolve,reject)=>{
+ const request=indexedDB.open("poketree-save-coordination",2);
+ request.onerror=()=>reject(request.error);
+ request.onsuccess=()=>{
+   const db=request.result,get=db.transaction("saves").objectStore("saves").get(key);
+   get.onsuccess=()=>{db.close();resolve(get.result);};
+   get.onerror=()=>reject(get.error);
+ };
+}),key);
 const writeState=page=>page.evaluate(()=>PokeTree.saveGame.save());
 
-async function inContext(browser,url,run){
+async function inContext(browser,url,run,setup){
  const context=await browser.newContext({viewport:{width:390,height:620}});
  const errors=[];
  context.on("page",page=>page.on("pageerror",error=>errors.push(error.message)));
  await context.route("https://**/*",route=>route.abort());
  try{
-   const open=async()=>{
+   await setup?.(context);
+   const open=async(target=url)=>{
      const page=await context.newPage();
-     await page.goto(url);
+     await page.goto(target);
+     await page.evaluate(()=>window.PokeTree?.saveGame.ready);
      return page;
    };
    await run(open);
@@ -26,77 +36,43 @@ async function persistence(browser,url){
    await a.evaluate(()=>PokeTree.techniques.discover("ore",4));
    assert.equal(await writeState(a),true);
    const b=await open();
-   // Queue both requests behind the browser's origin lock, so neither tab
-   // can update its baseline before both have asked to commit.
-   await a.evaluate(key=>{
-     window.auditLock=new Promise(resolve=>{
-       navigator.locks.request(key,()=>new Promise(release=>{
-         window.releaseAuditLock=release;resolve();
-       }));
-     });
-     return window.auditLock;
-   },key);
-   await a.evaluate(()=>{
+   const results=await Promise.all([a,b].map((page,i)=>page.evaluate(async n=>{
      const G=PokeTree;
-     G.techniques.discover("ore",3);
+     G.techniques.discover("ore",n);
      G.Pokemon.grantExperience(G.state.roster[0],3);
      G.tools.add("training-band");
      G.regions.restore(["apple"],[]);
-     window.auditSave=G.saveGame.save();
-   });
-   await a.waitForFunction(async key=>(await navigator.locks.query()).pending.filter(lock=>lock.name===key).length===1,key);
-   await b.evaluate(key=>{
-     // Keep this renderer's localStorage read stale until both writes finish.
-     const read=Storage.prototype.getItem;
-     const cached=read.call(localStorage,key);
-     Storage.prototype.getItem=function(id){return id===key?cached:read.call(this,id);};
-     window.restoreStorageRead=()=>{Storage.prototype.getItem=read;};
-     PokeTree.techniques.discover("ore",2);
-     window.auditSave=PokeTree.saveGame.save();
-   },key);
-   await a.waitForFunction(async key=>(await navigator.locks.query()).pending.filter(lock=>lock.name===key).length===2,key);
-   await a.evaluate(()=>window.releaseAuditLock());
-   assert.equal(await a.evaluate(()=>window.auditSave),true);
-   assert.equal(await b.evaluate(()=>window.auditSave),false);
-   await b.evaluate(()=>window.restoreStorageRead());
-   await b.locator("#saveStatus").waitFor({state:"visible"});
-   assert.match(await b.locator("#saveStatus").textContent(),/다른 탭/);
-   const latest=await stored(a);
-   assert.equal(latest.materials.ore,7);
-   assert.equal(latest.roster[0].experience,3);
-   assert.equal(latest.toolInventory["training-band"],1);
-   assert.ok(latest.unlockedRegions.includes("apple"));
-   await b.goto("about:blank"); // actual pagehide with stale in-memory state
-   assert.deepEqual(await stored(a),latest);
-
-   // Loading the winner's revision restores writability after a tab handoff.
-   await a.goto("about:blank");
-   await b.goto(url);
-   await b.evaluate(()=>PokeTree.techniques.discover("ore",1));
-   assert.equal(await writeState(b),true);
-   assert.equal((await stored(b)).materials.ore,8);
- });
+     return G.saveGame.save();
+   },i+2)));
+   assert.equal(results.filter(Boolean).length,1);
+   const winner=results[0]?a:b,loser=results[0]?b:a;
+   assert.match(await loser.locator("#saveStatus").textContent(),/다른 탭/);
+   assert.equal(await writeState(loser),false);
+   const latest=await record(winner);
+   assert.equal(latest.payload.materials.ore,results[0]?6:7);
+   assert.equal(latest.payload.roster[0].experience,3);
+   assert.equal(latest.payload.toolInventory["training-band"],1);
+   assert.ok(latest.payload.unlockedRegions.includes("apple"));
+   await loser.goto("about:blank");
+   assert.deepEqual(await record(winner),latest);
+   await winner.goto("about:blank");
+   await loser.goto(url);
+   await loser.evaluate(()=>PokeTree.saveGame.ready);
+   await loser.evaluate(()=>PokeTree.techniques.discover("ore",1));
+   assert.equal(await writeState(loser),true);
+   assert.equal((await record(loser)).payload.materials.ore,latest.payload.materials.ore+1);
+ },context=>context.addInitScript(()=>{window.BroadcastChannel=undefined;}));
  await inContext(browser,url,async open=>{
    const page=await open();
-   const original=await page.evaluate(key=>{
-     const saved=PokeTree.saveGame.snapshot();
-     saved.roster[0].nickname="손상된 저장";
-     saved.unlockedRegions.push("apple");
-     saved.toolQueue=[null];
-     const original=JSON.stringify(saved);
-     localStorage.setItem(key,original);
-     return original;
-   },key);
-   await page.reload();
-   await page.locator("#saveStatus").waitFor({state:"visible"});
    assert.match(await page.locator("#saveStatus").textContent(),/불러올 수 없습니다/);
    assert.equal(await page.evaluate(()=>PokeTree.state.roster[0].nickname),null);
    await page.evaluate(()=>PokeTree.techniques.discover("ore",17));
    assert.equal(await writeState(page),false);
    await page.goto("about:blank");
    const next=await open();
-   assert.equal(await next.evaluate(key=>localStorage.getItem(key),key),original);
- });
+   assert.equal(await next.evaluate(key=>localStorage.getItem(key),key),"{broken");
+   assert.equal(await record(next),undefined);
+ },context=>context.addInitScript(key=>{if(location.pathname==="/game/index.html")localStorage.setItem(key,"{broken");},key));
  console.log("Chromium audit: concurrent tabs, pagehide, storage handoff and corrupt save PASS");
 }
 
@@ -152,9 +128,15 @@ async function expeditions(browser,url){
    await page.evaluate(()=>PokeTree.exploration.start("windy",["partner1"]));
    await writeState(page);
    const result=await page.evaluate(async()=>{
-     const G=PokeTree,exp=G.state.regions.windy,counts={writes:0,updates:0};
-     const write=Storage.prototype.setItem,random=Math.random;
-     Storage.prototype.setItem=function(...args){counts.writes++;return write.apply(this,args);};
+     const G=PokeTree,exp=G.state.regions.windy,counts={writes:0,transactions:0,completed:0,requests:0,updates:0};
+     const write=IDBObjectStore.prototype.put,transaction=IDBDatabase.prototype.transaction,save=G.saveGame.save,random=Math.random;
+     IDBObjectStore.prototype.put=function(...args){if(this.name==="saves")counts.writes++;return write.apply(this,args);};
+     IDBDatabase.prototype.transaction=function(...args){
+       const tx=transaction.apply(this,args);
+       if(tx.mode==="readwrite"){counts.transactions++;tx.addEventListener("complete",()=>counts.completed++);}
+       return tx;
+     };
+     G.saveGame.save=()=>{counts.requests++;return save();};
      const stop=G.onChange((type,id)=>{if(type==="expedition"&&id==="windy")counts.updates++;});
      Math.random=()=>0;
      try{
@@ -166,11 +148,11 @@ async function expeditions(browser,url){
        await new Promise(resolve=>requestAnimationFrame(resolve));
        const rendered=[...document.querySelector("#eventLog").children].map(row=>row.lastChild.textContent);
        return {...counts,first,remaining,actions:exp.actions,steps:exp.steps,
-         logsMatch:rendered.every((line,i)=>line.endsWith(G.state.log[i].message)),
-         unlocked:JSON.parse(localStorage.getItem("poketree-save-v1")).unlockedRegions.includes("apple")};
-     }finally{stop();Storage.prototype.setItem=write;Math.random=random;}
+         logsMatch:rendered.every((line,i)=>line.endsWith(G.state.log[i].message))};
+     }finally{stop();IDBObjectStore.prototype.put=write;IDBDatabase.prototype.transaction=transaction;G.saveGame.save=save;Math.random=random;}
    });
-   assert.deepEqual(result,{writes:1,updates:2,first:100,remaining:0,actions:101,steps:101,logsMatch:true,unlocked:true});
+   result.unlocked=(await record(page)).payload.unlockedRegions.includes("apple");
+   assert.deepEqual(result,{writes:1,transactions:1,completed:1,requests:2,updates:2,first:100,remaining:0,actions:101,steps:101,logsMatch:true,unlocked:true});
    console.log("Chromium audit: 303s catch-up",JSON.stringify(result));
  });
  await inContext(browser,url,async open=>{
@@ -203,3 +185,5 @@ module.exports=async(browser,url)=>{
  await workshop(browser,url);
  await expeditions(browser,url);
 };
+
+module.exports.helpers={key,record,writeState,inContext};

@@ -8,6 +8,7 @@ const path=require("node:path");
 const {execFileSync}=require("node:child_process");
 const {chromium}=require("playwright-core");
 const root=path.resolve(__dirname,"../_site");
+const previous=process.env.POKETREE_PREVIOUS_BUILD;
 function chromePath(){
  for(const cmd of ["google-chrome","google-chrome-stable","chromium","chromium-browser"]){
   try{return execFileSync("which",[cmd],{encoding:"utf8"}).trim();}catch{}
@@ -18,8 +19,10 @@ function server(){
  return http.createServer((req,res)=>{
    const url=new URL(req.url,"http://localhost");
    const rel=decodeURIComponent(url.pathname).replace(/^\/+/, "")||"index.html";
-   const target=path.resolve(root,rel);
-   if(!(target===root||target.startsWith(root+path.sep))){res.writeHead(403);res.end();return;}
+   const old=previous&&rel.startsWith("previous/");
+   const base=old?path.resolve(previous):root;
+   const target=path.resolve(base,old?rel.slice("previous/".length):rel);
+   if(!(target===base||target.startsWith(base+path.sep))){res.writeHead(403);res.end();return;}
    fs.readFile(target,(err,buf)=>{
      if(err){res.writeHead(404);res.end();return;}
      const ext=path.extname(target);
@@ -32,7 +35,7 @@ function server(){
  const srv=server();await new Promise(resolve=>srv.listen(0,"127.0.0.1",resolve));
  let browser;
  try{
-  browser=await chromium.launch({executablePath:chromePath(),headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+  browser=await chromium.launch({executablePath:chromePath(),headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-features=BackForwardCache"]});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
@@ -109,7 +112,9 @@ function server(){
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),0);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
-  await require("./browser-audit.cjs")(browser,"http://127.0.0.1:"+srv.address().port+"/game/index.html");
+  const origin="http://127.0.0.1:"+srv.address().port;
+  await require("./browser-audit.cjs")(browser,origin+"/game/index.html");
+  await require("./browser-save.cjs")(browser,origin,Boolean(previous));
  }finally{
    if(browser)await browser.close();
    await new Promise(resolve=>srv.close(resolve));

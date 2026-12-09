@@ -51,7 +51,7 @@
   function updateSaveStatus(){
     const message=G.saveGame.message;
     G.text("saveStatus",message);
-    $("saveStatus").hidden=!message;
+    $("retrySave").hidden=G.saveGame.phase!=="failed";
   }
   G.onChange((type,id)=>{
     if(type==="saveStatus")updateSaveStatus();
@@ -72,11 +72,17 @@
       G.exploration.setIntervalMs(Number(button.dataset.speed));
     });
   });
+  $("retrySave").addEventListener("click",()=>G.saveGame.save());
   updateActiveCount();updateSpeedButtons();updateSaveStatus();
-  // Crafting uses real elapsed wall time; safe to settle after tab inactivity.
-  setInterval(()=>G.tools?.advance(Date.now()),1000);
-  G.record(null,"PokeTree 탐험 프로토타입 시작 · 지역 카드를 눌러 탐험하세요.");
-  // Inactive-tab elapsed time is caught up in bounded batches by the engine.
-  // Closed-browser expedition persistence is not implemented by this change.
-  setInterval(()=>G.exploration.frame(performance.now()),100);
+  G.saveGame.ready.then(loaded=>{
+    if(!loaded)return;
+    for(const el of document.querySelectorAll(".app-shell > [inert]"))el.inert=false;
+    state.lastTime=performance.now();
+    // Crafting uses real elapsed wall time; safe to settle after tab inactivity.
+    setInterval(()=>G.tools?.advance(Date.now()),1000);
+    G.record(null,"PokeTree 탐험 프로토타입 시작 · 지역 카드를 눌러 탐험하세요.");
+    // Inactive-tab elapsed time is caught up in bounded batches by the engine.
+    // Closed-browser expedition persistence is not implemented by this change.
+    setInterval(()=>G.exploration.frame(performance.now()),100);
+  });
 })();
