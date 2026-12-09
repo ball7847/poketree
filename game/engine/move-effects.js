@@ -19,7 +19,8 @@
     // spread moves. Reject invalid data rather than silently attacking a group.
     if(move.effect==="recoil"&&move.target!=="enemy")
       throw Error("반동 공격은 단일 적 대상이어야 합니다.");
-    if(!Number.isFinite(user.pp)||user.pp<100)
+    const quick=move.usage==="quick";
+    if(!quick&&(!Number.isFinite(user.pp)||user.pp<100))
       return {failed:true,reason:"insufficient-pp"};
     const targets=window.PokeTargeting.candidates(exp,user,move);
     let chosen=targets;
@@ -32,8 +33,8 @@
       chosen=[t];
     }
     if(!chosen.length)return {failed:true,reason:"no-target"};
-    user.pp-=100;
-    G.record(exp,user.name+" · "+move.name+" 사용 (PP -100)");
+    if(!quick)user.pp-=100;
+    G.record(exp,user.name+" · "+move.name+(quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){

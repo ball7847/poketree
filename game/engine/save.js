@@ -3,7 +3,7 @@
  */
 (() => {
  "use strict";
- const G=window.PokeTree,KEY="poketree-save-v1",VERSION=1;
+ const G=window.PokeTree,KEY="poketree-save-v1",VERSION=2;
  let storage;
  try {storage=window.localStorage;}catch(e){storage=null;}
  const allowed=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(valid))]:[];
@@ -16,14 +16,14 @@
    materials:{...G.state.materials},collected:[...G.state.collected],unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],...G.tools.snapshot()};
  }
  function restore(raw){
-   if(!raw||raw.version!==VERSION||!Array.isArray(raw.roster))return false;
+   if(!raw||![1,VERSION].includes(raw.version)||!Array.isArray(raw.roster))return false;
    const T=G.techniques,P=G.Pokemon;
    const rebuilt=[];
    for(const entry of raw.roster){
      if(!G.db.species[entry.species]||!entry.id||rebuilt.some(u=>u.id===entry.id))return false;
-     const learned=allowed(entry.learnedMoves,id=>T.knownMove(id));
-     const moves=Array.isArray(entry.moves)?entry.moves.slice(0,2).map(id=>id===null||!!window.POKE_MOVES[id]?id:null):[];
-     if(moves.length===2&&moves[0]!==null&&moves[0]===moves[1])moves[1]=null;
+     const learned=allowed([...(Array.isArray(entry.learnedMoves)?entry.learnedMoves:[]),...(Array.isArray(entry.moves)?entry.moves:[])].map(id=>window.PokeMoveSlots.canonical(id)),id=>T.knownMove(id));
+     const moves=raw.version===1?window.PokeMoveSlots.migrate(Array.isArray(entry.moves)?entry.moves:[]):(Array.isArray(entry.moves)?entry.moves.slice(0,2).map((id,slot)=>window.PokeMoveSlots.slot(id)===slot?id:null):[]);
+     while(moves.length&&moves[moves.length-1]===null)moves.pop();
      const unit=P.create({...entry,learnedMoves:learned,moves,toolSlots:[null,null],side:"ally"});
      unit.toolSlots=Array.isArray(entry.toolSlots)?entry.toolSlots.slice(0,2):[null,null];
      T.initialize(unit);rebuilt.push(unit);

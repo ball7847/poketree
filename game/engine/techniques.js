@@ -77,7 +77,7 @@
    initialize(unit);
    if(id!==null&&!unit.learnedMoves.includes(id))return "습득하지 않은 기술입니다.";
    if(id!==null&&!executable(id))return "전투 효과가 구현되지 않은 기술입니다.";
-   if(id!==null&&unit.moves.includes(id)&&unit.moves.indexOf(id)!==slot)return "같은 기술을 두 번 장착할 수 없습니다.";
+   if(id!==null&&window.PokeMoveSlots.slot(id)!==slot)return "속공·강공 슬롯 구분에 맞지 않는 기술입니다.";
    const next=[...unit.moves];while(next.length<=slot)next.push(null);
    next[slot]=id;
    while(next.length&&next[next.length-1]===null)next.pop();

@@ -61,6 +61,9 @@
    }
    return Object.freeze(result);
  }
- function registry(raw){return Object.freeze(Object.fromEntries(Object.entries(raw).map(([id,m])=>[id,compile(m)])));}
+ function registry(raw){return Object.freeze(Object.fromEntries(Object.entries(raw).map(([id,m])=>{
+   if(!/^(QM|SM)\d{6}$/.test(id))fail("기술 ID "+id);
+   return [id,Object.freeze({...compile(m),usage:id.startsWith("QM")?"quick":"strong"})];
+ })));}
  window.PokeMoveTags=Object.freeze({names,has,compile,registry});
 })();

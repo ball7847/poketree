@@ -317,7 +317,7 @@ test("pokemon data source policy ranks Champions and then newest generation",()=
 
 test("move equipment and TP formula use confirmed selection rules",()=>{
  const {G}=boot(),T=G.battleTargeting||G.Targeting||G.targeting;
- assert.deepEqual(Array.from(G.state.roster[0].moves),["M010104"]);
+ assert.deepEqual(Array.from(G.state.roster[0].moves),["QM010104"]);
  assert.throws(()=>G.Pokemon.create({id:"x",species:"eevee",moves:["unknown"]}),/기술/);
  const E=G.state.regions.windy;G.exploration.start("windy",["partner1"]);G.combat.start(E);
  const target=E.enemies[0],move=G.moves?.["quick-attack"]||G.db.moves?.["quick-attack"];
@@ -806,7 +806,7 @@ test("TP HP boundaries, all seven signed ranks, round and field/status modifiers
  const a=G.Pokemon.create({id:"a",species:"bulbasaur",level:20,side:"ally"}),b=G.Pokemon.create({id:"b",species:"squirtle",level:20,side:"enemy"});
  a.maxHp=b.maxHp=100;a.hp=b.hp=100;
  for(const [hp,expected] of [[100,1],[51,1],[50,2],[26,2],[25,3],[1,3]]){
- b.hp=hp;assert.equal(T.points(a,W.POKE_MOVES.M120101,b),expected);}
+ b.hp=hp;assert.equal(T.points(a,W.POKE_MOVES.SM120101,b),expected);}
  const ranks=W.PokeBattleStatus.ensure(a).ranks;
  for(const k of Object.keys(ranks))ranks[k]=1;
  assert.equal(T.rankSum(a),7);
@@ -816,8 +816,8 @@ test("TP HP boundaries, all seven signed ranks, round and field/status modifiers
  for(const k of Object.keys(ranks))ranks[k]=0;
  for(const [round,bonus] of [[1,4],[2,2],[3,0],[99,0]]){
  const exp={round};
- assert.equal(T.points(a,W.POKE_MOVES.M120301,a,exp),bonus+2);
- assert.equal(T.points(a,W.POKE_MOVES.M010301,b,exp),bonus-3);
+ assert.equal(T.points(a,W.POKE_MOVES.QM120301,a,exp),bonus+2);
+ assert.equal(T.points(a,W.POKE_MOVES.QM010301,b,exp),bonus-3);
  for(const [key,id,desired] of [["weather","rain-dance","rain"],["terrain","electric-terrain","electric"]]){
  const m=W.POKE_MOVES[id];
  assert.equal(T.points(a,m,a,exp),bonus+2);
@@ -838,10 +838,10 @@ test("target weights square positives, retain highest original fallback and draw
  const a=G.Pokemon.create({id:"a",species:"bulbasaur",side:"ally"}),b=G.Pokemon.create({id:"b",species:"geodude",side:"enemy"}),e=G.Pokemon.create({id:"e",species:"squirtle",side:"enemy"}),f=G.Pokemon.create({id:"f",species:"charmander",side:"enemy"});
  const exp={round:1,party:[a],enemies:[b,e,f]};
  for(const u of [b,e,f]){u.maxHp=100;u.hp=100;}
- const move=W.POKE_MOVES.M120101;
- assert.equal(T.selectMove(exp,a,["M120101"],()=>0).score,2);
+ const move=W.POKE_MOVES.SM120101;
+ assert.equal(T.selectMove(exp,a,["SM120101"],()=>0).score,2);
  e.hp=25;
- assert.equal(T.selectMove(exp,a,["M120101"],()=>0).score,3);
+ assert.equal(T.selectMove(exp,a,["SM120101"],()=>0).score,3);
  assert.equal(T.selectTarget(exp,a,{move},()=>.99).targetId,e.id);
  const double={...move,target:"twoEnemies"};
  const plan=T.selectTarget(exp,a,{move:double},()=>.99);
@@ -851,8 +851,8 @@ test("target weights square positives, retain highest original fallback and draw
 test("round-start TP uses actual round number, not previous round",()=>{
  const {G,ctx}=boot(),T=ctx.window.PokeTargeting;
  G.exploration.start("windy",["partner1"]);const exp=G.state.regions.windy,u=exp.party[0];
- u.moves=["M120301"];u.pp=100;
+ u.moves=["QM120301"];u.pp=100;
  G.combat.start(exp);
- assert.equal(exp.round,1);assert.equal(exp.plans.get(u).score,T.points(u,ctx.window.POKE_MOVES.M120301,u,{round:1}));
+ assert.equal(exp.round,1);assert.equal(exp.plans.get(u).score,T.points(u,ctx.window.POKE_MOVES.QM120301,u,{round:1}));
  assert.equal(exp.plans.get(u).score,6);
 });

@@ -78,11 +78,11 @@ function server(){
   assert.equal(await page.locator("#pokemonDetailDialog").evaluate(x=>x.open),true);
   // Real UI: the starter's approved Quick Attack can be unequipped and restored.
   const slot=page.locator("#pokemonMoveSlots select").first();
-  assert.equal(await slot.inputValue(),"M010104");
+  assert.equal(await slot.inputValue(),"QM010104");
   await slot.selectOption("");
   assert.equal(await page.evaluate(()=>window.PokeTree.state.roster[0].moves[0]),undefined);
-  await slot.selectOption("M010104");
-  assert.equal(await page.evaluate(()=>window.PokeTree.state.roster[0].moves[0]),"M010104");
+  await slot.selectOption("QM010104");
+  assert.equal(await page.evaluate(()=>window.PokeTree.state.roster[0].moves[0]),"QM010104");
   await page.locator("#pokemonDetailDialog [data-close-dialog]").first().click();
   // Workshop > queue > cancellation confirmation > full material refund.
   await page.locator("#nav-village").click();

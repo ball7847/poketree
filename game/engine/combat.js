@@ -9,6 +9,13 @@
     exp.order.sort((a,b)=>priority(exp.plans.get(b))-priority(exp.plans.get(a))||
       exp.speeds.get(b)-exp.speeds.get(a)||(exp.tiebreak.get(a)-exp.tiebreak.get(b)));
   }
+  function actionPlan(exp,u){
+    const [quick,strong]=exp.roundMoves.get(u)||[];
+    const id=exp.round===1&&quick?quick:u.pp>=100?strong:null;
+    const move=window.POKE_MOVES[id];
+    if(!move)return null;
+    return {moveId:id,move,score:Math.max(0,...T.candidates(exp,u,move).map(target=>T.points(u,move,target,exp)))};
+  }
   function beginRound(exp){
     const members=[...exp.party,...exp.enemies].filter(alive);
     // A previously fainted Pokémon may have been revived between rounds.
@@ -23,7 +30,7 @@
     exp.round++; // TP must see the new battle round before move selection.
     for(const u of members){
       // Select the move by its current best TP; do not reserve a target.
-      exp.plans.set(u,u.pp>=100&&u.moves?.length?T.selectMove(exp,u,exp.roundMoves.get(u)):null);
+      exp.plans.set(u,actionPlan(exp,u));
     }
     exp.order=members;sortRemaining(exp);exp.turnIndex=0;
     record(exp,exp.round+"라운드 시작");
@@ -71,7 +78,7 @@
     Pokemon.usedNormalAttack(u);
     const actual=Math.min(victim.hp,result.damage);
     victim.hp=Math.max(0,victim.hp-result.damage);
-    if(u.moves?.length&&actual>0)u.pp+=Pokemon.ppGain(u);
+    if(actual>0)u.pp+=Pokemon.ppGain(u);
     record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")");
     if(victim.hp===0)handleFaint(exp,victim,victim.side==="enemy");
   }
@@ -95,7 +102,7 @@
       const u=exp.order[exp.turnIndex];
       if(!u||!alive(u)){exp.turnIndex++;continue;}
       const initial=exp.plans.get(u);
-      if(initial&&u.pp<100){
+      if(initial&&initial.move.usage!=="quick"&&u.pp<100){
         exp.plans.set(u,null);
         // Remove already fainted entries before reordering. Otherwise a dead
         // priority holder can occupy the next slot and waste a timer tick.
@@ -117,9 +124,9 @@
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
       let plan=exp.plans.get(unit);
-      if(!plan&&unit.pp>=100&&unit.moves?.length)
-        plan=T.selectMove(exp,unit,exp.roundMoves.get(unit)); // PP recovered; original round loadout only.
-      if(plan&&unit.pp>=100){
+      if(!plan&&unit.pp>=100)
+        plan=actionPlan(exp,unit); // PP recovered; original round loadout only.
+      if(plan&&(plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
         const withTarget=T.selectTarget(exp,unit,plan);
         if(withTarget)M.execute(exp,unit,withTarget,(u,award)=>handleFaint(exp,u,award));

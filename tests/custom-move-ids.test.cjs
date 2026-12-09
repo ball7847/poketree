@@ -14,22 +14,22 @@ test("ten custom moves are the ONLY executable IDs with approved stats/tags",()=
  assert.equal(W.POKE_MOVES["bullet-seed"],undefined);
  assert.equal(W.POKE_MOVES["quick-attack"],undefined);
  const expected=[
- ["M010101","몸통박치기","physical",40,100,0,["접촉","단일-적1체"]],
- ["M010102","막치기","physical",40,100,0,["접촉","단일-적1체"]],
- ["M010103","할퀴기","physical",40,100,0,["접촉","베기","단일-적1체"]],
- ["M010104","전광석화","physical",40,100,1,["접촉","선공기","단일-적1체"]],
- ["M010201","에코보이스","special",30,100,0,["비접촉","소리","연속","단일-적1체"]],
- ["M010105","더블어택","physical",35,90,0,["접촉","연속","단일-적1체"]],
- ["M010106","풀베기","physical",50,95,0,["접촉","베기","급소","단일-적1체"]]
+ ["SM010101","몸통박치기","physical",40,100,0,["접촉","단일-적1체"]],
+ ["SM010102","막치기","physical",40,100,0,["접촉","단일-적1체"]],
+ ["SM010103","할퀴기","physical",40,100,0,["접촉","베기","단일-적1체"]],
+ ["QM010104","전광석화","physical",40,100,1,["접촉","선공기","단일-적1체"]],
+ ["SM010201","에코보이스","special",30,100,0,["비접촉","소리","연속","단일-적1체"]],
+ ["SM010105","더블어택","physical",35,90,0,["접촉","연속","단일-적1체"]],
+ ["SM010106","풀베기","physical",50,95,0,["접촉","베기","급소","단일-적1체"]]
  ];
  for(const [id,name,category,power,accuracy,priority,tags] of expected){
    const m=W.POKE_MOVES[id];assert.ok(m,id);assert.equal(m.name,name);
    assert.equal(m.type,"normal");assert.equal(m.category,category);assert.equal(m.power,power);
    assert.equal(m.accuracy,accuracy);assert.equal(m.priority,priority);assert.deepEqual([...m.tags],tags);
  }
- assert.equal(W.POKE_MOVES.M010201.fixedHits,2);
- assert.equal(W.POKE_MOVES.M010105.fixedHits,2);
- assert.deepEqual([...W.POKE_MOVES.M010106.criticalAgainstTypes],["grass"]);
+ assert.equal(W.POKE_MOVES.SM010201.fixedHits,2);
+ assert.equal(W.POKE_MOVES.SM010105.fixedHits,2);
+ assert.deepEqual([...W.POKE_MOVES.SM010106.criticalAgainstTypes],["grass"]);
 });
 test("source aliases grant M IDs without removing original learned move IDs",()=>{
  const {G,W}=boot(),T=G.techniques;
@@ -45,14 +45,14 @@ test("source aliases grant M IDs without removing original learned move IDs",()=
 });
 test("fixed two-hit attacks never use random hit distribution",()=>{
  const {W}=boot();
- assert.equal(W.PokeMoveEffects.hitCount(W.POKE_MOVES.M010201),2);
- assert.equal(W.PokeMoveEffects.hitCount(W.POKE_MOVES.M010105),2);
+ assert.equal(W.PokeMoveEffects.hitCount(W.POKE_MOVES.SM010201),2);
+ assert.equal(W.PokeMoveEffects.hitCount(W.POKE_MOVES.SM010105),2);
 });
 test("Cut guaranteed crit applies only against grass-type targets",()=>{
  const {G,W}=boot(),attacker=G.Pokemon.create({id:"a",species:"eevee",level:20}),grass=G.Pokemon.create({id:"g",species:"bulbasaur",level:20}),other=G.Pokemon.create({id:"o",species:"charmander",level:20});
  const roll=()=>.99;
- assert.equal(W.PokeDamage.roll(attacker,grass,{move:W.POKE_MOVES.M010106,rng:roll}).critical,true);
- assert.equal(W.PokeDamage.roll(attacker,other,{move:W.POKE_MOVES.M010106,rng:roll}).critical,false);
+ assert.equal(W.PokeDamage.roll(attacker,grass,{move:W.POKE_MOVES.SM010106,rng:roll}).critical,true);
+ assert.equal(W.PokeDamage.roll(attacker,other,{move:W.POKE_MOVES.SM010106,rng:roll}).critical,false);
 });
 test("combat loadout changes immediately but current round keeps its original skill choices",()=>{
  const {G,W}=boot(),u=G.state.roster[0],T=G.techniques;
@@ -73,27 +73,27 @@ test("removed original move effects remain in learnsets but cannot be equipped o
  assert.match(T.equip(unit,"giga-drain",0),/구현되지 않은/);
  const saved=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
  saved.roster[0].learnedMoves.push("giga-drain","bullet-seed");
- saved.roster[0].moves=["giga-drain","M010104"];
+ saved.roster[0].moves=["giga-drain","QM010104"];
  assert.equal(G.saveGame.restore(saved),true);
  const after=G.state.roster[0];
  assert.ok(after.learnedMoves.includes("giga-drain")&&after.learnedMoves.includes("bullet-seed"));
- assert.deepEqual([...after.moves],[null,"M010104"]);
+ assert.deepEqual([...after.moves],[]);
  assert.equal(after.level,unit.level);
 });
 test("all demo starter moves are user-approved M IDs",()=>{
  const {G,W}=boot();
  assert.equal(Object.keys(W.POKE_MOVES).length,10);
- for(const u of G.state.roster)for(const id of u.moves)assert.ok(Object.hasOwn(W.POKE_MOVES,id));
+ for(const u of G.state.roster)for(const id of u.moves)if(id!==null)assert.ok(Object.hasOwn(W.POKE_MOVES,id));
 });
 
 test("starter loadouts match original level requirements (no level-5 freebies)",()=>{
  const {G,W}=boot();
  for(const u of G.state.roster){
    const eligible=G.techniques.levelMoves(u.species,u.level,u.form);
-   for(const m of u.moves)assert.ok(eligible.includes(m),u.species+" incorrectly equipped "+m);
+   for(const m of u.moves)if(m!==null)assert.ok(eligible.includes(m),u.species+" incorrectly equipped "+m);
  }
- assert.deepEqual([...G.state.roster[1].moves],["M010101"]);
- assert.deepEqual([...G.state.roster[2].moves],["M010101"]);
+ assert.deepEqual([...G.state.roster[1].moves],[null,"SM010101"]);
+ assert.deepEqual([...G.state.roster[2].moves],[null,"SM010101"]);
 });
 test("TM learning preserves original ID and grants executable mapped M ID exactly once",()=>{
  const {G,W}=boot(),T=G.techniques;
@@ -103,10 +103,10 @@ test("TM learning preserves original ID and grants executable mapped M ID exactl
  assert.ok(T.tmCompatibility(unit.species,unit.form).includes("cut"));
  G.state.technicalMachines.push("cut");
  assert.equal(T.useTM(unit,"cut"),null);
- assert.ok(unit.learnedMoves.includes("cut")&&unit.learnedMoves.includes("M010106"));
+ assert.ok(unit.learnedMoves.includes("cut")&&unit.learnedMoves.includes("SM010106"));
  assert.equal(T.useTM(unit,"cut"),null);
- assert.equal(unit.learnedMoves.filter(x=>x==="M010106").length,1);
- assert.equal(T.equip(unit,"M010106",0),null);
+ assert.equal(unit.learnedMoves.filter(x=>x==="SM010106").length,1);
+ assert.equal(T.equip(unit,"SM010106",1),null);
 
 });
 test("invisible tab elapsed time never disappears; pending actions catch up in batches",()=>{
@@ -135,7 +135,7 @@ test("evolution keeps learned history and learns eligible new form levels withou
  for(const id of T.levelMoves("ivysaur",16))assert.ok(p.learnedMoves.includes(id));
 });
 
-test("all approved damaging moves execute in combat, cost 100 PP and deal damage",()=>{
+test("all approved damaging moves execute with correct PP cost",()=>{
  const {G,W}=boot(),M=W.PokeMoveEffects,approved=Object.keys(W.POKE_MOVES).filter(id=>W.POKE_MOVES[id].category!=="status");
  const old=Math.random;
  try{
@@ -147,7 +147,7 @@ test("all approved damaging moves execute in combat, cost 100 PP and deal damage
      user.pp=100;const previous=foe.hp;
      const outcome=M.execute(exp,user,{moveId:id,move:W.POKE_MOVES[id],targetId:foe.id},()=>{});
      assert.equal(outcome.failed,false,id);
-     assert.equal(user.pp,0,id);
+     assert.equal(user.pp,id.startsWith("QM")?100:0,id);
      assert.ok(foe.hp<previous,id+" must inflict damage");
      const hits=exp.logs.filter(v=>v.message.includes(" → ")).length;
      assert.equal(hits,W.POKE_MOVES[id].fixedHits||1,id+" hit count");
@@ -156,37 +156,37 @@ test("all approved damaging moves execute in combat, cost 100 PP and deal damage
 });
 test("mid-battle equipment switches become effective at the next round only",()=>{
  const {G}=boot(),T=G.techniques,u=G.state.roster[0];
- assert.equal(T.learn(u,"M010101"),null);
+ assert.equal(T.learn(u,"SM010101"),null);
  assert.equal(G.exploration.start("windy",[u.id]),null);
  const exp=G.state.regions.windy;G.combat.start(exp);
  for(const foe of exp.enemies){foe.maxHp=10000;foe.hp=10000;foe.attack=1;}
- assert.deepEqual([...exp.roundMoves.get(u)],["M010104"]);
- assert.equal(T.equip(u,"M010101",0),null);
- assert.deepEqual([...exp.roundMoves.get(u)],["M010104"]);
+ assert.deepEqual([...exp.roundMoves.get(u)],["QM010104"]);
+ assert.equal(T.equip(u,"SM010101",1),null);
+ assert.deepEqual([...exp.roundMoves.get(u)],["QM010104"]);
  let n=0;
  while(exp.round===1&&n++<20)G.combat.step(exp);
  assert.equal(exp.round,2);
- assert.deepEqual([...exp.roundMoves.get(u)],["M010101"]);
+ assert.deepEqual([...exp.roundMoves.get(u)],["QM010104","SM010101"]);
 });
 
 test("three new moves have the exact approved data and aliases",()=>{
  const {W}=boot(),m=W.POKE_MOVES;
- assert.deepEqual(Object.keys(m).sort(),["M010101","M010102","M010103","M010104","M010105","M010106","M010201","M010301","M120101","M120301"].sort());
+ assert.deepEqual(Object.keys(m).sort(),["SM010101","SM010102","SM010103","QM010104","SM010105","SM010106","SM010201","QM010301","SM120101","QM120301"].sort());
  for(const [id,type,category,power,accuracy,target,tags,key] of [
- ["M010301","normal","status",null,100,"enemies",["랭크다운","광역-상대"],"growl"],
- ["M120101","grass","physical",45,100,"enemy",["접촉","단일-적1체"],"vine-whip"],
- ["M120301","grass","status",null,null,"self",["랭크업","자신"],"growth"]]){
+ ["QM010301","normal","status",null,100,"enemies",["랭크다운","광역-상대"],"growl"],
+ ["SM120101","grass","physical",45,100,"enemy",["접촉","단일-적1체"],"vine-whip"],
+ ["QM120301","grass","status",null,null,"self",["랭크업","자신"],"growth"]]){
  const x=m[id];assert.equal(x.type,type);assert.equal(x.category,category);assert.equal(x.power,power);assert.equal(x.accuracy,accuracy);assert.equal(x.target,target);assert.deepEqual([...x.tags],tags);assert.equal(W.POKE_MOVE_CUSTOM_MAP[key],id);
  }
 });
-test("Growl lowers all living opponents only, no HP damage, one PP payment and capped ranks",()=>{
+test("Growl lowers all living opponents only, no HP damage, no PP payment and capped ranks",()=>{
  const {G,W}=boot(),S=W.PokeBattleStatus,M=W.PokeMoveEffects;
  const make=(id,side)=>G.Pokemon.create({id,species:"bulbasaur",level:10,side});
  const user=make("u","ally"),ally=make("a","ally"),e1=make("e1","enemy"),e2=make("e2","enemy"),dead=make("dead","enemy");
  dead.hp=0;S.rank(e2,"attack",-6);const exp={id:"test",party:[user,ally],enemies:[e1,e2,dead],logs:[]};
  const hp=e1.hp,old=Math.random;user.pp=100;
- try{Math.random=()=>0;assert.equal(M.execute(exp,user,{move:W.POKE_MOVES.M010301,targetId:null},()=>{}).failed,false);}finally{Math.random=old;}
- assert.equal(user.pp,0);assert.equal(e1.hp,hp);
+ try{Math.random=()=>0;assert.equal(M.execute(exp,user,{move:W.POKE_MOVES.QM010301,targetId:null},()=>{}).failed,false);}finally{Math.random=old;}
+ assert.equal(user.pp,100);assert.equal(e1.hp,hp);
  assert.equal(S.ensure(e1).ranks.attack,-1);assert.equal(S.ensure(e2).ranks.attack,-6);
  for(const u of [user,ally,dead])assert.equal(S.ensure(u).ranks.attack,0);
 });
@@ -197,8 +197,8 @@ test("Growth boosts both offensive ranks on self only, doubles in sun and respec
  const exp={id:"test",party:[user],enemies:[foe],logs:[],weather:null};
  for(const [weather,expected] of [[null,1],[{kind:"sun",remaining:3},3],[{kind:"rain",remaining:3},4],[{kind:"sun",remaining:3},6],[{kind:"sun",remaining:3},6]]){
  exp.weather=weather;user.pp=100;
- assert.equal(M.execute(exp,user,{move:W.POKE_MOVES.M120301,targetId:user.id},()=>{}).failed,false);
- assert.equal(user.pp,0);assert.equal(S.ensure(user).ranks.attack,expected);assert.equal(S.ensure(user).ranks.spAttack,expected);
+ assert.equal(M.execute(exp,user,{move:W.POKE_MOVES.QM120301,targetId:user.id},()=>{}).failed,false);
+ assert.equal(user.pp,100);assert.equal(S.ensure(user).ranks.attack,expected);assert.equal(S.ensure(user).ranks.spAttack,expected);
  }
  assert.equal(S.ensure(foe).ranks.attack,0);assert.equal(S.ensure(foe).ranks.spAttack,0);
 });
@@ -212,7 +212,7 @@ test("Bulbasaur TM override removes only three overlaps and preserves source, le
  for(const id of original.filter(x=>!removed.includes(x)))assert.ok(T.tmCompatibility("bulbasaur").includes(id));
  const p=G.Pokemon.create({id:"bulba",species:"bulbasaur",level:1,side:"ally"});T.initialize(p);
  for(const id of removed){G.state.technicalMachines.push(id);assert.match(T.useTM(p,id),/호환되지 않는/);}
- for(const [id,level] of [["M010301",1],["M120101",3],["M120301",6]]){assert.ok(T.levelMoves("bulbasaur",level).includes(id));if(level>1)assert.ok(!T.levelMoves("bulbasaur",level-1).includes(id));}
+ for(const [id,level] of [["QM010301",1],["SM120101",3],["QM120301",6]]){assert.ok(T.levelMoves("bulbasaur",level).includes(id));if(level>1)assert.ok(!T.levelMoves("bulbasaur",level-1).includes(id));}
  for(const [species,s] of Object.entries(G.db.species))for(const [form,f] of Object.entries(s.forms)){if(species==="bulbasaur"&&form==="normal")continue;assert.deepEqual([...T.tmCompatibility(species,form)],[...(T.imported.forms[f.sourcePokemonId]?.machine||[])],species+"/"+form);}
 });
 
@@ -223,19 +223,19 @@ test("tag compiler drives target, priority, hits, critical and rank without dupl
   assert.ok(Object.isFrozen(M[id])&&Object.isFrozen(M[id].tags));
   for(const tag of raw.tags)assert.equal(T.has(M[id],tag),true);
  }
- assert.equal(T.has(M.M010101,"접촉"),true);assert.equal(T.has(M.M010201,"비접촉"),true);
- assert.equal(T.has(M.M010103,"베기"),true);assert.equal(T.has(M.M010201,"소리"),true);
- assert.equal(T.compile({...R.M010301,tags:["랭크다운","단일-적1체"]}).target,"enemy");
- const {priority,...normal}=R.M010104;assert.equal(T.compile({...normal,tags:["접촉","단일-적1체"]}).priority,0);
+ assert.equal(T.has(M.SM010101,"접촉"),true);assert.equal(T.has(M.SM010201,"비접촉"),true);
+ assert.equal(T.has(M.SM010103,"베기"),true);assert.equal(T.has(M.SM010201,"소리"),true);
+ assert.equal(T.compile({...R.QM010301,tags:["랭크다운","단일-적1체"]}).target,"enemy");
+ const {priority,...normal}=R.QM010104;assert.equal(T.compile({...normal,tags:["접촉","단일-적1체"]}).priority,0);
 });
 test("tag compiler rejects conflicts, unknown/duplicate tags, missing details, and redundant overrides",()=>{
  const {W}=boot(),T=W.PokeMoveTags,R=W.POKE_MOVE_DEFINITIONS;
  for(const raw of [
- {...R.M010101,tags:["접촉","비접촉"]},{...R.M010101,tags:["접촉","접촉"]},
- {...R.M010101,tags:["unknown"]},{...R.M010301,tags:["랭크다운","자신","광역-상대"]},
- {...R.M010101,tags:["연속"]},{...R.M010101,tags:["급소"]},
- {...R.M010101,tags:["선공기"]},{...R.M010301,rank:undefined},
- {...R.M010101,target:"self"},{...R.M120301,conditions:{sun:{rank:{speed:2}}}}
+ {...R.SM010101,tags:["접촉","비접촉"]},{...R.SM010101,tags:["접촉","접촉"]},
+ {...R.SM010101,tags:["unknown"]},{...R.QM010301,tags:["랭크다운","자신","광역-상대"]},
+ {...R.SM010101,tags:["연속"]},{...R.SM010101,tags:["급소"]},
+ {...R.SM010101,tags:["선공기"]},{...R.QM010301,rank:undefined},
+ {...R.SM010101,target:"self"},{...R.QM120301,conditions:{sun:{rank:{speed:2}}}}
  ])assert.throws(()=>T.compile(raw),/기술 태그 오류/);
 });
 
@@ -247,18 +247,18 @@ test("all seven target tags select correct living sides, including enemy users",
  const expected={"광역-전체":["b","x","y"],"광역-아군":["a","b"],"광역-상대":["x","y"],"단일-아군1체":["b"],"단일-적1체":["x","y"],"단일-적2체":["x","y"],"자신":["a"]};
  const reverse={"광역-전체":["a","b","y"],"광역-아군":["x","y"],"광역-상대":["a","b"],"단일-아군1체":["y"],"단일-적1체":["a","b"],"단일-적2체":["a","b"],"자신":["x"]};
  for(const tag of Object.keys(expected)){
- const move=T.compile({...W.POKE_MOVE_DEFINITIONS.M010101,tags:["접촉",tag]});
+ const move=T.compile({...W.POKE_MOVE_DEFINITIONS.SM010101,tags:["접촉",tag]});
  assert.deepEqual([...Q.candidates(exp,a,move)].map(u=>u.id).sort(),expected[tag].sort());
  assert.deepEqual([...Q.candidates(exp,x,move)].map(u=>u.id).sort(),reverse[tag].sort());
  }
- b.hp=0;const move=T.compile({...W.POKE_MOVE_DEFINITIONS.M010101,tags:["단일-아군1체"]});assert.equal(Q.selectTarget(exp,a,{move}),null);
+ b.hp=0;const move=T.compile({...W.POKE_MOVE_DEFINITIONS.SM010101,tags:["단일-아군1체"]});assert.equal(Q.selectTarget(exp,a,{move}),null);
 });
 test("two-enemy target draws distinct weighted TP, lone enemy receives one strike only",()=>{
  const {G,W}=boot(),Q=W.PokeTargeting,M=W.PokeMoveEffects;
  const make=(id,species,side)=>G.Pokemon.create({id,species,level:30,side});
  const a=make("a","bulbasaur","ally"),x=make("x","geodude","enemy"),y=make("y","squirtle","enemy"),z=make("z","charmander","enemy");
  const exp={id:"test",party:[a],enemies:[x,y,z],logs:[]};
- const move=W.PokeMoveTags.compile({...W.POKE_MOVE_DEFINITIONS.M120101,tags:["접촉","단일-적2체"]});
+ const move=W.PokeMoveTags.compile({...W.POKE_MOVE_DEFINITIONS.SM120101,tags:["접촉","단일-적2체"]});
  let plan=Q.selectTarget(exp,a,{move},()=>0);assert.deepEqual([...plan.targetIds],["x","y"]);
  const old=Math.random;
  try{Math.random=()=>0;a.pp=100;M.execute(exp,a,plan,()=>{});assert.equal(a.pp,0);assert.equal(exp.logs.filter(l=>l.message.includes(" → ")).length,2);
@@ -271,13 +271,13 @@ test("all-other spread damages allies and enemies, awards enemy faint only, excl
  const make=(id,side)=>G.Pokemon.create({id,species:"eevee",level:30,side});
  const a=make("a","ally"),b=make("b","ally"),x=make("x","enemy");b.hp=1;x.hp=1;
  const exp={id:"test",party:[a,b],enemies:[x],logs:[]},hp=a.hp,faints=[];
- const move=W.PokeMoveTags.compile({...W.POKE_MOVE_DEFINITIONS.M010101,tags:["광역-전체"]});
+ const move=W.PokeMoveTags.compile({...W.POKE_MOVE_DEFINITIONS.SM010101,tags:["광역-전체"]});
  const old=Math.random;try{Math.random=()=>0;a.pp=100;M.execute(exp,a,Q.selectTarget(exp,a,{move}),(u,award)=>faints.push([u.id,award]));}finally{Math.random=old;}
  assert.equal(a.hp,hp);assert.equal(b.hp,0);assert.equal(x.hp,0);assert.deepEqual(faints,[["b",false],["x",true]]);assert.equal(a.pp,0);
 });
 test("fixed and random multi-hit tags and exact probability boundaries",()=>{
  const {W}=boot(),T=W.PokeMoveTags,M=W.PokeMoveEffects;
- const raw={...W.POKE_MOVE_DEFINITIONS.M010101,tags:["연속","단일-적1체"]};
+ const raw={...W.POKE_MOVE_DEFINITIONS.SM010101,tags:["연속","단일-적1체"]};
  const fixed=T.compile({...raw,hits:{mode:"fixed",count:3}}),random=T.compile({...raw,hits:{mode:"random",min:2,max:5}});
  assert.equal(M.hitCount(fixed,()=>.99),3);
  for(const [r,n] of [[0,2],[.349,2],[.35,3],[.699,3],[.70,4],[.849,4],[.85,5],[.999,5]])assert.equal(M.hitCount(random,()=>r),n);
@@ -285,16 +285,36 @@ test("fixed and random multi-hit tags and exact probability boundaries",()=>{
 test("critical tag modes, probability boundaries, and move-only bonus",()=>{
  const {G,W}=boot(),D=W.PokeDamage,T=W.PokeMoveTags;
  const a=G.Pokemon.create({id:"a",species:"eevee",level:30}),b=G.Pokemon.create({id:"b",species:"eevee",level:30});
- const raw={...W.POKE_MOVE_DEFINITIONS.M010101,tags:["급소","단일-적1체"]};
+ const raw={...W.POKE_MOVE_DEFINITIONS.SM010101,tags:["급소","단일-적1체"]};
  const always=T.compile({...raw,critical:{mode:"always"}}),bonus=T.compile({...raw,critical:{mode:"rank",bonus:1}});
  assert.equal(D.roll(a,b,{move:always,rng:()=>.99}).critical,true);
  assert.equal(D.roll(a,b,{move:bonus,rng:()=>.124}).critical,true);
  assert.equal(D.roll(a,b,{move:bonus,rng:()=>.125}).critical,false);
- assert.equal(D.roll(a,b,{move:W.POKE_MOVES.M010101,rng:()=>.1}).critical,false);
+ assert.equal(D.roll(a,b,{move:W.POKE_MOVES.SM010101,rng:()=>.1}).critical,false);
  assert.equal(D.roll(a,b,{rng:()=>.1}).critical,false);
  assert.deepEqual([0,1,2,3,4].map(D.criticalChance),[.05,.125,.5,1,1]);
 });
 test("expanded tags reject missing or multiple target tags and malformed hit/critical details",()=>{
- const {W}=boot(),T=W.PokeMoveTags,r=W.POKE_MOVE_DEFINITIONS.M010101;
+ const {W}=boot(),T=W.PokeMoveTags,r=W.POKE_MOVE_DEFINITIONS.SM010101;
  for(const bad of [{...r,tags:["접촉"]},{...r,tags:["자신","단일-적1체"]},{...r,tags:["연속","단일-적1체"],hits:{mode:"random",min:1,max:5}},{...r,tags:["급소","단일-적1체"],critical:{mode:"rank",bonus:2}}])assert.throws(()=>T.compile(bad),/기술 태그 오류/);
+});
+
+test("quick/strong slots, legacy save migration and first-round precedence",()=>{
+ const {G,W}=boot(),T=G.techniques,u=G.state.roster[0];
+ assert.equal(T.learn(u,"SM010101"),null);
+ assert.equal(T.equip(u,"SM010101",1),null);
+ assert.match(T.equip(u,"SM010101",0),/슬롯 구분/);
+ const raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));raw.version=1;
+ raw.roster[0].moves=["M010101","M010104"];raw.roster[0].learnedMoves=["M010101","M010104"];
+ assert.equal(G.saveGame.restore(raw),true);
+ const a=G.state.roster[0];assert.deepEqual([...a.moves],["QM010104","SM010101"]);
+ assert.ok(a.learnedMoves.includes("QM010104")&&a.learnedMoves.includes("SM010101"));
+ G.exploration.start("windy",[a.id]);const exp=G.state.regions.windy;a.pp=150;
+ G.combat.start(exp);
+ assert.equal(exp.plans.get(a).moveId,"QM010104");
+ for(const e of exp.enemies){e.hp=e.maxHp=100000;e.attack=1;e.spAttack=1;}
+ const old=Math.random;try{Math.random=()=>.5;G.combat.step(exp);assert.equal(a.pp,150);
+ let n=0;while(exp.round===1&&n++<20)G.combat.step(exp);
+ assert.equal(exp.plans.get(a).moveId,"SM010101");assert.equal(a.pp,50);
+ }finally{Math.random=old;}
 });

@@ -15,10 +15,10 @@
    const blocked=T.canEdit(unit);
    for(let i=0;i<2;i++){
      const line=el("div","technique-row");
-     const title=el("span","", "슬롯 "+(i+1));
-     const select=el("select");select.setAttribute("aria-label","슬롯 "+(i+1)+" 기술");
+     const title=el("span","",i===0?"속공":"강공");
+     const select=el("select");select.setAttribute("aria-label",i===0?"속공 기술":"강공 기술");
      const empty=el("option","","미장착");empty.value="";select.append(empty);
-     for(const id of unit.learnedMoves){const opt=el("option","",name(id)+(T.executable(id)?"":" (효과 미구현)"));opt.value=id;opt.disabled=!T.executable(id);select.append(opt);}
+     for(const id of unit.learnedMoves){if(window.PokeMoveSlots.slot(id)!==i)continue;const opt=el("option","",name(id));opt.value=id;select.append(opt);}
      select.value=unit.moves[i]||"";select.disabled=!!blocked;
      select.addEventListener("change",()=>{const err=T.equip(unit,select.value||null,i);G.text("pokemonMoveMessage",err||"장착 변경 완료 · PP 유지");renderPokemon(unit);});
      line.append(title,select);root.append(line);
