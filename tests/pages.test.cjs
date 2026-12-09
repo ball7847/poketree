@@ -22,3 +22,7 @@ test("All local game JS/CSS references resolve inside artifact",()=>{
     assert.ok(fs.existsSync(dest),`Broken asset reference: ${url}`);
   }
 });
+
+test("Pages artifact carries the expected build revision",()=>{
+  assert.equal(read("deploy-revision.txt"),(process.env.GITHUB_SHA||"local")+"\n");
+});
