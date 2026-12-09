@@ -150,7 +150,13 @@ function main() {
   const records=loadRecords();
   const report=audit(records,loadCatalog());
   if(process.argv.includes("--write")) {
-    fs.writeFileSync(path.join(ROOT,"data-audit/verification-report.json"),JSON.stringify(report,null,2)+"\n");
+    const file=path.join(ROOT,"data-audit/verification-report.json");
+    // Source caveats are editorial metadata, independent of computed counts.
+    if(fs.existsSync(file)){
+      const previous=JSON.parse(fs.readFileSync(file,"utf8"));
+      if(Array.isArray(previous.notes))report.notes=previous.notes;
+    }
+    fs.writeFileSync(file,JSON.stringify(report,null,2)+"\n");
   }
   console.log(JSON.stringify(report,null,2));
   if(report.errors.length) process.exitCode=1;

@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/import-full-learnsets.yml'
       - 'scripts/full-learnsets-transform.cjs'
       - 'scripts/import-full-learnsets.cjs'
   workflow_dispatch:
