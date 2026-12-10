@@ -16,7 +16,7 @@
  const canEdit=u=>u?.side==="ally"&&u.expedition===null?null:"탐험에서 귀환한 포켓몬만 도구를 변경할 수 있습니다.";
  function modifiedStats(u,base){
    const total=Object.fromEntries(keys.map(k=>[k,0]));
-   for(const id of slots(u))if(item(id))
+   for(const [slot,id] of slots(u).entries())if(item(id)&&!u.battleStatus?.volatile?.knockedOffSlots?.includes(slot))
      for(const [key,value] of Object.entries(item(id).modifiers||{}))
        if(keys.includes(key))total[key]+=value;
    return Object.fromEntries(keys.map(key=>[key,Math.max(1,Math.floor(base[key]*(1+total[key])))]));
