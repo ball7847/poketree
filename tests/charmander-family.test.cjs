@@ -33,7 +33,7 @@ test("approved fire family data, evolution, forms and move scope",()=>{
  assert.equal(G.db.species.charizard.forms.gmax.base.hp,156);
  assert.ok(G.techniques.availableMoves(g).includes("SM100204"));
  assert.ok(!G.techniques.availableMoves(u).includes("SM100204"));
- assert.equal(Object.keys(W.POKE_MOVES).length,96);
+ assert.equal(Object.keys(W.POKE_MOVES).length,113);
 });
 test("approved fire effects: rank, healing, weather hazard and independent side effects",()=>{
  const {G,W,roll}=boot(),M=W.PokeMoveEffects,S=W.PokeBattleStatus;
