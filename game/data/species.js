@@ -83,6 +83,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,["rattata","raticate"].includes(id)?{...species,forms:{normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
   ])
 ));
