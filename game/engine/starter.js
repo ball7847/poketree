@@ -3,7 +3,7 @@
  "use strict";
  const G=window.PokeTree;
  const choices=Object.freeze({
-   bulbasaur:{quick:"QM010101",strong:null},
+   bulbasaur:{quick:"QM010101",strong:"SM120101"},
    charmander:{quick:"QM010102",strong:"SM100201"},
    squirtle:{quick:"QM010101",strong:"SM110201"}
  });
