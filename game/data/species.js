@@ -1,6 +1,6 @@
 /* National catalog is the source of species data.
  * Per-field provenance and unverified status are kept in data/provenance.js.
- * Demo encounter weights and the initial party remain in game/data.js.
+ * Demo encounter weights and old party reference remain in game/data.js; new roster starts empty.
  * Approved PokeTree overlays do not mutate the original catalog.
  */
 const cosplayForms=["rock-star","belle","pop-star","phd","libre","cosplay"];

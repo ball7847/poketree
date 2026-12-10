@@ -25,7 +25,7 @@
 
 ## 이전 빌드 저장 호환성
 
-`npm run test:compat`와 `npm run verify`는 고정 커밋 `96ca271d63e6d8dac6a4f0607ab85a20f6fd21f1`의 게임 파일을 임시 디렉터리에 추출한다. Git 객체가 없으면 origin에서 해당 커밋을 가져온다. 신규·이전 버전을 같은 로컬 출처에서 실행해 IndexedDB 이전, 이전 탭 쓰기의 격리, 진행 데이터 및 원문 보존을 확인한다. 준비나 검증에 실패하면 명령도 실패한다.
+`npm run test:compat`와 `npm run verify`는 고정 커밋 `96ca271d63e6d8dac6a4f0607ab85a20f6fd21f1`의 게임 파일을 임시 디렉터리에 추출한다. Git 객체가 없으면 origin에서 해당 커밋을 가져온다. 신규·이전 버전을 같은 로컬 출처에서 실행해 기존 v1/v2/v3의 1회 초기화, 이전 탭 쓰기의 격리, 스타팅 선택 후 v4 진행 데이터 보존을 확인한다. v4에서는 구버전 진행 데이터·원문을 재이관하지 않는다. 준비나 검증에 실패하면 명령도 실패한다.
 
 직접 준비한 디렉터리는 Bash에서 `POKETREE_PREVIOUS_BUILD=/absolute/path/to/build npm run test:compat`로 지정한다. 디렉터리에는 `game/index.html`이 있어야 한다. 자동 생성 임시 자료는 검사 후 정리하며, 제공한 디렉터리는 보존한다. 일반 브라우저 검사에서 이전 빌드를 지정하지 않으면 호환성 부분은 실행되지 않는다.
 

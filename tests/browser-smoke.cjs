@@ -133,7 +133,7 @@ function server(){
   });
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),50);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
-  console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
+  console.log("Chromium smoke: starter, Pokémon equipment, approved move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;
   await require("./browser-audit.cjs")(browser,origin+"/game/index.html");
   await require("./browser-save.cjs")(browser,origin,Boolean(previous));
