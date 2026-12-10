@@ -145,7 +145,9 @@
         G.record(exp,target.name+" · 매직미러 반사");target=user;
       }
       if(move.effect==="yawn"){
-        if(target.battleStatus?.major||S.ensure(target).volatile.yawnPending)G.record(exp,target.name+" · 하품 실패");
+        if(target.battleStatus?.major||S.ensure(target).volatile.yawnPending||
+          (S.grounded(target)&&["electric","misty"].includes(exp.terrain?.kind))||
+          (exp.weather?.kind==="sun"&&G.Pokemon.activeAbilities(target).includes("leaf-guard")))G.record(exp,target.name+" · 하품 실패");
         else {S.ensure(target).volatile.yawnPending=true;G.record(exp,target.name+" · 다음 개인 턴 종료에 수면 예약");}
         continue;
       }
