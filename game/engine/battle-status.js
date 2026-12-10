@@ -152,7 +152,7 @@
     const s=ensure(u),rank=s.ranks.speed;
     const factor=rank>=0?1+.2*rank:1/(1+.2*Math.abs(rank));
     const abilities=window.PokePokemon.activeAbilities(u);
-    return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?(abilities.includes("quick-feet")?1:.5):abilities.includes("quick-feet")&&s.major?1.5:1));
+    return Math.floor(u.speed*factor*(abilities.includes("quick-feet")&&s.major?1.5:s.major?.kind==="paralysis"?.5:1));
   }
   window.PokeBattleStatus=Object.freeze({create,ensure,rank,contactStatic,infatuate,accuracy,inflict,beforeAction,afterPersonalTurn,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
 })();
