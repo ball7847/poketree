@@ -12,6 +12,10 @@
     if(move.target==="others")return [...allies.filter(u=>u!==unit),...enemies];
     if(move.target==="otherAlly")return allies.filter(u=>u!==unit);
     if(move.target==="ally"||move.target==="allies")return allies;
+    if(move.target==="enemy"&&move.type==="electric"){
+      const rods=[...allies,...enemies].filter(u=>u!==unit&&window.PokePokemon.activeAbilities(u).includes("lightning-rod"));
+      if(rods.length)return [rods[0]];
+    }
     if(["enemy","enemies","twoEnemies"].includes(move.target))return enemies;
     return [];
   }
