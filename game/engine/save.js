@@ -1,7 +1,7 @@
 /* Versioned browser persistence. Active expeditions are deliberately transient. */
 (() => {
  "use strict";
- const G=window.PokeTree,KEY="poketree-save-v1",VERSION=3;
+ const G=window.PokeTree,KEY="poketree-save-v1",VERSION=4;
  const DB="poketree-save-coordination",STORE="saves",LEGACY="revisions";
  let db,channel,revision=null,lastState=null,requested=0,completed=0,running=false,restoring=false;
  let phase="loading",message="저장 데이터를 불러오는 중입니다.",loaded=false;
@@ -22,16 +22,17 @@
    }));
  }
  function snapshot(){
-   return {version:VERSION,familyRegistration:1,roster:storedRoster(G.state.roster),...G.progression?.snapshot(),
+   return {version:VERSION,familyRegistration:1,starterChosen:G.state.starterChosen===true,roster:storedRoster(G.state.roster),...G.progression?.snapshot(),
      technicalMachines:[...G.state.technicalMachines],materialDex:[...G.state.materialDex],
      materials:{...G.state.materials},collected:[...G.state.collected],
      unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],...G.tools.snapshot()};
  }
  function prepare(raw){
-   if(!raw||![1,2,VERSION].includes(raw.version)||!Array.isArray(raw.roster))return null;
+   if(!raw||raw.version!==VERSION||!Array.isArray(raw.roster)||typeof raw.starterChosen!=="boolean")return null;
+   if(!raw.starterChosen&&raw.roster.length!==0||raw.starterChosen&&raw.roster.length<1)return null;
    const T=G.techniques,P=G.Pokemon;
    const roster=[];
-   const legacy=raw.version<3||raw.familyRegistration!==1;
+   const legacy=false; // Version 4 is a fresh generation; old v1/v2/v3 are deliberately reset.
    for(const entry of raw.roster){
      if(!entry||!Object.hasOwn(G.db.species,entry.species)||!entry.id||roster.some(u=>u.id===entry.id))return null;
      // Historical executable IDs remain retired, even if reused by an approved definition.
@@ -49,10 +50,10 @@
      }
      T.initialize(unit,{acquisition:false});roster.push(unit);
    }
-   if(roster.length>3||(legacy&&roster.length!==3))return null;
+   if(roster.length>3)return null;
    const materialDex=allowed(raw.materialDex,id=>Object.hasOwn(T.data.materials,id));
    return {
-     roster,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
+     roster,starterChosen:raw.starterChosen,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
        [id,materialDex.includes(id)&&Number.isSafeInteger(raw.materials?.[id])&&raw.materials[id]>=0?raw.materials[id]:0])),
      collected:allowed(raw.collected,x=>typeof x==="string"),
@@ -140,45 +141,35 @@
  }
  function normalizedPayload(model){
    const {roster,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
-     technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,...progression}=model;
-   return {version:VERSION,familyRegistration:1,roster:storedRoster(roster),...progression,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
+     starterChosen,technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,...progression}=model;
+   return {version:VERSION,familyRegistration:1,starterChosen:starterChosen===true,roster:storedRoster(roster),...progression,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
      technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins};
  }
+ // One-time v4 generation reset: an old tab can write only a v3 record.
+ // v4 is rejected by v3 clients, and existing revision checks reject stale writers.
+ // Legacy localStorage is NEVER re-imported after the reset.
  function initializeRecord(){
    return transaction([STORE,LEGACY],(read,put,finish)=>{
-     read(STORE,KEY,record=>{
-       if(record!==undefined){
-         const model=readRecord(record);
+     read(STORE,KEY,existing=>{
+       if(existing?.payload?.version===VERSION){
+         const model=readRecord(existing);
          const evolved=G.progression?.resolveInterrupted(model);
-         // Persist offline completions, but avoid writing for a clock-only update.
-         if(evolved||model.toolQueue.some(job=>job.status==="done"&&
-            record.payload.toolQueue?.find(saved=>saved.uid===job.uid)?.status!=="done")){
-           record={...record,revision:nextRevision(record.revision),payload:normalizedPayload(model)};
-           put(STORE,KEY,record);
-           finish({record,model,changed:true});
-         }else finish({record,model});
+         if(evolved){
+           const updated={...existing,revision:nextRevision(existing.revision),payload:normalizedPayload(model)};
+           put(STORE,KEY,updated);finish({record:updated,model,changed:true});
+         }else finish({record:existing,model});
          return;
        }
-       read(LEGACY,KEY,marker=>{
-         const raw=window.localStorage?.getItem(KEY)??null;
-         const previous=raw===null?null:JSON.parse(raw);
-         const legacyRevision=previous?.revision??0;
-         if(!Number.isSafeInteger(legacyRevision)||legacyRevision<0||
-            (marker!==undefined&&(!Number.isSafeInteger(marker)||marker<1||legacyRevision<marker)))
-           throw Error("이전 저장 본문과 리비전 불일치");
-         if(raw===null){
-           const first={format:1,revision:1,payload:snapshot()};
-           put(STORE,KEY,first);
-           finish({record:first,model:null});
-           return;
-         }
-         const model=prepare(previous);
-         if(!model)throw Error("이전 저장 데이터 오류");
-         G.progression?.resolveInterrupted(model);
-         const migrated={format:1,revision:nextRevision(legacyRevision),payload:normalizedPayload(model),legacyOriginal:raw};
-         put(STORE,KEY,migrated);
-         finish({record:migrated,model});
-       });
+       // Reject malformed v4 rather than wiping current-generation progress.
+       if(existing?.payload?.version===VERSION&&existing?.format!==1)
+         throw Error("손상된 신규 세이브");
+       if(existing!==undefined&&(existing.format!==1||!Number.isSafeInteger(existing.revision)||
+          existing.revision<1||existing.payload?.version>VERSION))
+         throw Error("저장된 게임 데이터 검증 실패");
+       const base=existing===undefined?0:existing.revision;
+       const fresh={format:1,revision:nextRevision(base),payload:snapshot()};
+       put(STORE,KEY,fresh);
+       finish({record:fresh,model:null,changed:true});
      });
    });
  }

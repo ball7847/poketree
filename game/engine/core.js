@@ -8,11 +8,8 @@
   const Pokemon=window.PokePokemon;
   const errors=Pokemon.validateSpecies();
   if(errors.length)throw Error("포켓몬 데이터 오류: "+errors.join(", "));
-  const roster = db.demoParty.map((item,index)=>Pokemon.create({
-    ...item,level:5,
-    nature:["hardy","adamant","timid"][index]||"hardy",
-    side:"ally"
-  }));
+  // New accounts have no party until a starter is committed to IndexedDB.
+  const roster=[];
   const state = {
     regions: Object.fromEntries(Object.keys(db.regions).map(id => [id, {
       id, mode: "idle", locationId: null, party: [], enemies: [],
@@ -20,7 +17,7 @@
       remainingMs: 3000, lastEvent: "탐험 대기", logs: [], wins: 0, error: null
     }])),
     unlockedRegions:["windy","meadow"],bossFirstWins:[],
-    roster, speedMs: 3000, lastTime: performance.now(),
+    roster, starterChosen:false, speedMs: 3000, lastTime: performance.now(),
     activeTab: "village",
     log: [], notifications: [], collected: [],
     technicalMachines:[],materialDex:[],materials:{},
