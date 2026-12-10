@@ -7,16 +7,17 @@ window.POKE_DATA = Object.freeze({
   provenance: window.POKE_DATA_PROVENANCE,
   // Undesigned national species never spawn without approved region encounter weights.
   species:Object.fromEntries(Object.entries(window.POKE_SPECIES).map(([id,entry])=>
-    [id,{...entry,weight:entry.forms.normal.weight??({rattata:1000,pidgey:1000,caterpie:800,weedle:800,pikachu:10,eevee:10})[id]??0}])),
+    [id,{...entry,weight:entry.forms.normal.weight??({rattata:5000,pidgey:5000,caterpie:2000,weedle:2000,pikachu:333,eevee:333})[id]??0}])),
   regions: {
     windy: {
-      name: "바람의평원", levelRange:[1,6],mainTypes:["노말","비행","벌레"],demoContent:true,unlock:null,
+      name: "바람의평원", levelRange:[1,6],mainTypes:["노말","비행","벌레"],demoContent:false,unlock:null,
       theme: "windy",
       start: "road",
       locations: {
         road: {
           name: "길",
-          species: ["rattata", "pidgey", "pikachu", "eevee"],
+          species: ["rattata", "pidgey"],
+          levelRange: [1,6],
           enemyCount: [{ value: 1, weight: 70 }, { value: 2, weight: 30 }],
           actions: [
             { type: "walk", weight: 30 },
@@ -27,14 +28,14 @@ window.POKE_DATA = Object.freeze({
         },
         grass: {
           name: "풀숲",
-          species: ["rattata", "pidgey", "caterpie", "weedle", "pikachu"],
-          enemyCount: [{ value: 1, weight: 60 }, { value: 2, weight: 30 }, { value: 3, weight: 10 }],
+          species: ["rattata", "pidgey", "caterpie", "weedle", "pikachu", "eevee"],
+          levelRange: [1,6],
+          enemyCount: [{ value: 1, weight: 65 }, { value: 2, weight: 30 }, { value: 3, weight: 5 }],
           actions: [
-            { type: "walk", weight: 30 },
+            { type: "walk", weight: 35 },
             { type: "encounter", weight: 40 },
             { type: "move", to: "road", weight: 20 },
-            { type: "find", weight: 9 },
-            { type: "egg", weight: 1 }
+            { type: "find", weight: 5 }
           ]
         }
       }
