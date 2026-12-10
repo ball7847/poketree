@@ -94,6 +94,15 @@
  function onLevel(unit){initialize(unit,{acquisition:false});G.change("roster");}
  function updateIdentity(unit,newSpecies,newForm){
    const previous=availableMoves(unit),oldHp=unit.hp,oldMax=unit.maxHp;
+   // Evolution changes this family's natural ability IDs while preserving
+   // whether its hidden slot was unlocked before evolution.
+   if(["caterpie","metapod","butterfree"].includes(unit.species)&&
+      ["caterpie","metapod","butterfree"].includes(newSpecies)&&unit.species!==newSpecies){
+     const options=G.db.species[newSpecies].forms.normal.abilities;
+     const unlocked=(unit.abilitySlots||[]).some(id=>["swarm","tinted-lens"].includes(id));
+     const primary=options.find(a=>!a.hidden),hidden=options.find(a=>a.hidden);
+     unit.abilitySlots=[primary.id,...(unlocked&&hidden?[hidden.id]:[])];
+   }
    unit.species=newSpecies;unit.form=newForm;unit.name=G.Pokemon.named(unit);
    const updated=G.tools?.modifiedStats(unit,G.Pokemon.stats(unit))||G.Pokemon.stats(unit);Object.assign(unit,updated);
    unit.maxHp=updated.hp;unit.hp=Math.max(0,Math.min(updated.hp,oldHp+updated.hp-oldMax));

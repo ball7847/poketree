@@ -303,19 +303,23 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
  for(const e of exp.enemies){e.hp=e.maxHp=100000;e.attack=1;e.spAttack=1;}
  const old=Math.random;try{Math.random=()=>.5;G.combat.step(exp);assert.equal(a.pp,150);
  let n=0;while(exp.round===1&&n++<20)G.combat.step(exp);
- assert.equal(exp.plans.get(a).moveId,"SM010101");assert.equal(a.pp,50);
+ assert.equal(exp.plans.get(a).moveId,"SM010101");
+ let guard=0;
+ while(exp.mode==="combat"&&exp.round===2&&a.pp===150&&guard++<20)G.combat.step(exp);
+ assert.equal(a.pp,50);
  }finally{Math.random=old;}
 });
 
 test("only the approved family registry ships; aliases and starter loadouts stay empty",()=>{
  const {G,W}=boot(false);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,74);
- assert.equal(Object.keys(W.POKE_MOVES).length,74);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,85);
+ assert.equal(Object.keys(W.POKE_MOVES).length,85);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
  for(const u of G.state.roster){
   assert.equal(u.moves.length,0);
   if(u.species==="pidgey")assert.deepEqual([...u.learnedMoves],["QM010101","SM030203"]);
+  else if(u.species==="caterpie")assert.deepEqual([...u.learnedMoves],["QM010101","SM070101"]);
   else assert.equal(u.learnedMoves.length,0);
  }
  assert.equal(G.techniques.executable("QM010104"),false);

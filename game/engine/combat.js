@@ -203,6 +203,9 @@
       if(effect.unit.hp===0)handleFaint(exp,effect.unit);
     }
     M.endRoundHazards(exp,u=>handleFaint(exp,u));
+    for(const member of [...exp.party,...exp.enemies].filter(alive)){
+      if(S.cureAtRoundEnd(member))record(exp,member.name+" · 탈피로 주요 상태이상 치료");
+    }
     for(const member of [...exp.party,...exp.enemies]){
       const v=S.ensure(member).volatile;delete v.removedType;delete v.flinch;
       if(!alive(member))continue;

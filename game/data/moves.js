@@ -4,6 +4,17 @@
   const move=(name,type,category,power,accuracy,target,tags=[],effects={})=>
     Object.freeze({name,type,category,power,accuracy,tags:Object.freeze([target,...tags]),...effects});
   window.POKE_MOVE_DEFINITIONS=Object.freeze({
+    SM070101:move("벌레먹기","bug","physical",60,100,"단일-적1체",["접촉"],{consumeBerry:true}),
+    QM070301:move("실뿜기","bug","status",null,95,"광역-상대",["비접촉","랭크다운"],{rank:{speed:2}}),
+    QM010308:move("단단해지기","normal","status",null,null,"자신",["랭크업"],{rank:{defense:1}}),
+    SM140201:move("염동력","psychic","special",50,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"confusion",chance:30}}),
+    QM120302:move("마비가루","grass","status",null,75,"단일-적1체",["가루","비접촉","상태이상"],{status:"paralysis"}),
+    QM120303:move("수면가루","grass","status",null,75,"단일-적1체",["가루","비접촉","상태이상"],{status:"sleep"}),
+    SM140202:move("환상빔","psychic","special",65,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"confusion",chance:30}}),
+    SM070201:move("꽃가루경단","bug","special",40,100,"광역-상대",["비접촉","폭탄"],{pollenPuff:{healNumerator:2,healDenominator:5}}),
+    SM070202:move("벌레의야단법석","bug","special",90,100,"단일-적1체",["비접촉","소리","랭크다운"],{hitRank:{rank:{spDefense:1},chance:30}}),
+    SM120204:move("에너지볼","grass","special",90,100,"단일-적1체",["비접촉","폭탄","랭크다운"],{hitRank:{rank:{spDefense:1},chance:30}}),
+    QM070302:move("나비춤","bug","status",null,null,"자신",["랭크업"],{rank:{spAttack:1,spDefense:1,speed:1}}),
     SM030203:move("바람일으키기","flying","special",40,100,"단일-적1체",["바람","비접촉"]),
     QM050301:move("모래뿌리기","ground","status",null,100,"단일-적1체",["랭크다운"],{rank:{accuracy:1}}),
     SM160203:move("회오리","dragon","special",40,100,"광역-상대",["바람","비접촉","풀죽음"],{flinch:20}),

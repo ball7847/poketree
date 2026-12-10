@@ -103,6 +103,8 @@
       const wall=screens[defender.side];
       if(wall?.[damageType==="physical"?"reflect":"light"]>0)damage=Math.floor(damage*.5);
     }
+    // Tinted Lens doubles the final resisted attack result; immunities remain zero.
+    if(move&&eff>0&&eff<1&&P.activeAbilities(attacker).includes("tinted-lens"))damage=Math.floor(damage*2);
     damage=Math.max(1,damage);
     return {damage,category,damageType,type,stab,effectiveness:eff,critical,random};
   }

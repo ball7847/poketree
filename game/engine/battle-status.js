@@ -22,7 +22,8 @@
     if(move.accuracy==null||move.alwaysHitType&&P.template(attacker.species,attacker.form).form.types.includes(move.alwaysHitType))return 1;
     const a=P.activeAbilities(attacker).includes("keen-eye")?Math.max(0,ensure(attacker).ranks.accuracy):ensure(attacker).ranks.accuracy;
     const d=P.activeAbilities(attacker).includes("keen-eye")?Math.min(0,ensure(defender).ranks.evasion):ensure(defender).ranks.evasion;
-    return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)));
+    const multiplier=P.activeAbilities(attacker).includes("compound-eyes")?1.3:1;
+    return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)*multiplier));
   }
   function types(u){return window.PokePokemon.template(u.species,u.form).form.types.filter(t=>t!==u.battleStatus?.volatile?.removedType);}
   function grounded(u){
@@ -78,6 +79,13 @@
     const ratio=m.kind==="burn"?1/16:m.kind==="poison"?1/8:Math.min(15,m.counter)/16;
     return Math.min(u.hp,window.PokeDamage.fixedAmount(Math.max(1,Math.floor(u.maxHp*ratio))));
   }
+  function cureAtRoundEnd(u,roll=Math.random){
+    const status=ensure(u);
+    if(!status.major||u.hp<=0||!window.PokePokemon.activeAbilities(u).includes("shed-skin"))return false;
+    if(roll()>=.3)return false;
+    status.major=null;
+    return true;
+  }
   function advanceExploration(u){
     const s=ensure(u);
     for(const stat of stats)s.ranks[stat]-=Math.sign(s.ranks[stat]);
@@ -115,5 +123,5 @@
     const factor=rank>=0?1+.2*rank:1/(1+.2*Math.abs(rank));
     return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?.5:1));
   }
-  window.PokeBattleStatus=Object.freeze({create,ensure,rank,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound});
+  window.PokeBattleStatus=Object.freeze({create,ensure,rank,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
 })();
