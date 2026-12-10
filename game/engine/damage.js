@@ -41,7 +41,7 @@
     }
     if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
     if(!["physical","special"].includes(damageType))throw Error("피해 유형 오류");
-    const aKey=move?.attackStat??(damageType==="physical"?"attack":"spAttack"),dKey=damageType==="physical"?"defense":"spDefense";
+    const aKey=move?.attackStat??(damageType==="physical"?"attack":"spAttack"),dKey=move?.defenseStat??(damageType==="physical"?"defense":"spDefense");
     const aRank=rankAttack??attacker.battleStatus?.ranks?.[aKey]??0,dRank=rankDefense??defender.battleStatus?.ranks?.[dKey]??0;
     const atkRank=critical&&aRank<0?0:aRank;
     const defRank=critical&&dRank>0?0:dRank;
