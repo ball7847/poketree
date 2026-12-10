@@ -11,6 +11,7 @@
     if(Number.isInteger(move.fixedHits)&&move.fixedHits>0)return move.fixedHits;
     if(!move.hits)return 1;
     const r=rng();
+    if(move.name==="바늘미사일")return r<.375?2:r<.75?3:r<.875?4:5;
     return r<.35?2:r<.70?3:r<.85?4:5;
   }
   function resolve(move,weather,terrain,user){
@@ -22,6 +23,11 @@
     if(result?.terrainPulse&&user&&S.grounded(user)&&terrain&&terrain.kind&&terrain.kind!=="none"){
       const types={electric:"electric",grassy:"grass",psychic:"psychic",misty:"fairy"};
       return types[terrain.kind]?{...result,type:types[terrain.kind],power:100}:result;
+    }
+    const abilities=user?window.PokePokemon.activeAbilities(user):[];
+    if(result?.category!=="status"&&!/^(거다이|다이)/.test(result?.name||"")){
+      if(abilities.includes("normalize"))result={...result,type:"normal",power:Math.floor(result.power*1.2)};
+      else if(abilities.includes("pixilate")&&result.type==="normal")result={...result,type:"fairy",power:Math.floor(result.power*1.2)};
     }
     return result;
   }
@@ -95,6 +101,15 @@
     if(move.thawSelf)S.thawFromFire(user);
     G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":repeating?" 연속행동 (PP 변화 없음)":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const [allies]=teams(exp,user);
+    if(move.effect==="aquaRing"){S.ensure(user).volatile.aquaRing=true;G.record(exp,user.name+" · 아쿠아링 유지");return {failed:false};}
+    if(move.effect==="wish"){
+      (exp.wishes||(exp.wishes=[])).push({side:user.side,dueRound:exp.round+1,amount:Math.floor(user.maxHp/10)});
+      G.record(exp,user.name+" · 희망사항 다음 라운드 종료 예약");return {failed:false};
+    }
+    if(move.effect==="helpingHand"){
+      for(const ally of allies.filter(x=>x!==user&&x.hp>0))S.ensure(ally).volatile.helpingHand=true;
+      G.record(exp,user.name+" · 아군 다음 공격 위력 2배");return {failed:false};
+    }
     if(move.effect==="tailwind"){
       const state=exp.tailwind||(exp.tailwind={});
       state[user.side]={remaining:move.tailwind.duration,multiplier:move.tailwind.multiplier};
@@ -110,6 +125,8 @@
       G.record(exp,user.name+" · 아군 전체 방어, 리플렉터·빛의장막 설치 (2라운드)");
       return {failed:false};
     }
+    const volatile=S.ensure(user).volatile;
+    if(move.category!=="status"){volatile.helpingHandActive=!!volatile.helpingHand;delete volatile.helpingHand;}
     let activated=false,blockedByWard=false,successfulSelfFaint=false;
     const faintCandidates=new Set();
     let recoil=0,damaged=false,knockoutByMove=false;
@@ -124,6 +141,11 @@
         G.record(exp,target.name+" · 사이코필드로 우선도 기술 차단");continue;
       }
       activated=true;
+      if(move.effect==="yawn"){
+        if(target.battleStatus?.major||S.ensure(target).volatile.yawnPending)G.record(exp,target.name+" · 하품 실패");
+        else {S.ensure(target).volatile.yawnPending=true;G.record(exp,target.name+" · 다음 개인 턴 종료에 수면 예약");}
+        continue;
+      }
       if(move.requiresTargetAttack){
         // Sucker Punch checks the target's chosen action in this round, not merely its speed.
         const targetPlan=exp.plans?.get(target);
@@ -132,7 +154,7 @@
         }
       }
       if(move.blockPpGainOnUse)S.ensure(user).volatile.blockPpGain=true;
-      const probability=S.accuracy(move,user,target)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
+      const probability=S.accuracy(move,user,target,exp.weather)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
       if(move.type==="electric"&&G.Pokemon.activeAbilities(target).includes("lightning-rod")&&user!==target){
         S.rank(target,"spAttack",1);G.record(exp,target.name+" · 피뢰침: 전기 기술 무효 / 특공 +1");continue;
@@ -163,7 +185,7 @@
         if(move.type==="electric"&&D.effectiveness(move.type,target)===0){
           G.record(exp,target.name+"에게 "+move.name+" 효과 없음");continue;
         }
-        if(S.inflict(target,move.status,exp))G.record(exp,target.name+" · "+move.status+" 상태이상");
+        if(S.inflict(target,move.status,{...exp,source:user}))G.record(exp,target.name+" · "+move.status+" 상태이상");
         continue;
       }
       if(move.effect==="weather"){exp.weather={kind:move.weather,remaining:move.duration};G.record(exp,"날씨: "+move.weather);continue;}
@@ -188,8 +210,8 @@
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
         if(actual>0&&move.tags?.includes("접촉"))S.contactStatic(user,target,exp);
         const shieldDust=G.Pokemon.activeAbilities(target).includes("shield-dust");
-        if(result.damage>0&&!shieldDust&&move.confuseIfRankRaisedThisRound&&S.ensure(target).volatile.rankRaisedThisRound&&S.inflict(target,"confusion",exp))G.record(exp,target.name+" · 매혹의보이스 혼란");
-        if(result.damage>0&&!shieldDust&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
+        if(result.damage>0&&!shieldDust&&move.confuseIfRankRaisedThisRound&&S.ensure(target).volatile.rankRaisedThisRound&&S.inflict(target,"confusion",{...exp,source:user}))G.record(exp,target.name+" · 매혹의보이스 혼란");
+        if(result.damage>0&&!shieldDust&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,{...exp,source:user}))
           G.record(exp,target.name+" · "+move.secondary.kind+" 상태이상");
         if(actual>0&&!shieldDust&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
         if(actual>0&&!shieldDust&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
@@ -215,6 +237,10 @@
           for(const key of [...(exp.hazards?.keys()||[])])if(key.startsWith(user.side+":"))exp.hazards.delete(key);
           G.record(exp,user.name+" · 고속스핀: 스피드 +1 및 아군 진영 장판 해제");
         }
+        if(move.knockOff&&actual>0){
+          const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
+          if(slot>=0){const id=target.toolSlots[slot];target.toolSlots[slot]=null;G.tools.recalculate(target);G.record(exp,target.name+" · "+window.POKE_TOOL_DATA.items[id].name+" 제거");G.change("bags",exp.id);}
+        }
         if(move.stealTool&&actual>0&&user.side==="ally"&&target.side==="enemy"){
           const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
           if(slot>=0&&user.bag.length<G.DEMO.bagCapacity){
@@ -236,6 +262,7 @@
       return {failed:true,reason:"blocked"};
     }
     if(move.terrainOnUse){exp.terrain={kind:move.terrainOnUse,remaining:move.duration};exp.formPlanChanged=true;G.record(exp,"필드 생성 · "+move.terrainOnUse);}
+    if(move.gmaxInfatuation&&damaged)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))if(S.infatuate(enemy,user))G.record(exp,enemy.name+" · 거다이포옹 헤롱헤롱");
     if(move.gmaxParalysis)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))if(S.inflict(enemy,"paralysis",exp))G.record(exp,enemy.name+" · 거다이만뢰 마비");
     if(move.nextBasicDouble){
       S.ensure(user).volatile.nextBasicDouble=true;
@@ -281,6 +308,7 @@
       user.hp=0;G.record(exp,user.name+" 자폭");
     }
     // All self-inflicted fainting resolves before enemy experience distribution.
+    delete volatile.helpingHandActive;
     if(user.hp===0)applyFaint(user,false);
     for(const target of faintCandidates)if(target!==user&&target.hp===0)applyFaint(target,target.side==="enemy");
     return {failed:false};
