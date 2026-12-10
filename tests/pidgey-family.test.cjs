@@ -8,7 +8,7 @@ function boot(){
 const ids=["QM010101","SM030203","QM050301","QM010107","SM160203","SM090102","QM010307","SM030201","QM030301","SM030301","SM100205","SM010203","SM020202","SM030204","SM010204"];
 test("Pidgey lineage stats, abilities, evolution and 15 approved levels",()=>{
  const w=boot(),G=w.PokeTree;
- assert.equal(Object.keys(w.POKE_MOVES).length,113);
+ assert.equal(Object.keys(w.POKE_MOVES).length,140);
  for(const [species,stats,exp] of [["pidgey",[40,45,40,35,35,56],50],["pidgeotto",[63,60,55,50,50,71],122],["pidgeot",[83,80,75,70,70,101],216]]){
   const s=w.POKE_SPECIES[species];assert.equal(s.baseExp,exp);assert.equal(s.genderRate,4);
   assert.deepEqual(["hp","attack","defense","spAttack","spDefense","speed"].map(k=>s.forms.normal.base[k]),stats);

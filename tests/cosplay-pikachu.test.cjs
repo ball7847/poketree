@@ -25,7 +25,7 @@ test("approved Pikachu overlays preserve source catalog and unrelated species",(
  assert.equal(JSON.stringify(s.pikachu.forms.normal.abilities),JSON.stringify(n.species.pikachu.forms.normal.abilities),"ordinary Pikachu abilities must match pinned snapshot");
  assert.equal(Object.keys(s).length,1025);
  for(const [key,value] of Object.entries(n.species)){
-  if(["pichu","pikachu","raichu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise","rattata","raticate","pidgey","pidgeotto","pidgeot","caterpie","metapod","butterfree","weedle","kakuna","beedrill"].includes(key))continue;
+  if(["pichu","pikachu","raichu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise","rattata","raticate","pidgey","pidgeotto","pidgeot","caterpie","metapod","butterfree","weedle","kakuna","beedrill","eevee","vaporeon","jolteon","flareon","espeon","umbreon","leafeon","glaceon","sylveon"].includes(key))continue;
   assert.equal(JSON.stringify(s[key].forms),JSON.stringify(value.forms),key);
  }
 });

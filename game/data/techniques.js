@@ -21,7 +21,19 @@
 
  const pikachuIds=["QM010107","SM130201","QM130101","QM130201","QM130301","SM130202","SM090101","SM180201","QM170301","SM130203","SM180101","SM130204","SM020202","SM130205","SM130101"];
  const pikachuShared=Object.freeze(pikachuIds.map((id,i)=>Object.freeze([id,levels[i]])));
- window.POKE_GAME_LEARNSETS=Object.freeze({
+  const eeveeIds=["QM010309","QM010101","QM010304","QM050301","QM180301","QM010107","SM010205","SM050203","SM120103","QM180302","QM170302","QM010310","QM010311","QM010312","SM010110"];
+ const eeveeShared=Object.freeze(eeveeIds.map((id,i)=>Object.freeze([id,levels[i]])));
+window.POKE_GAME_LEARNSETS=Object.freeze({
+  eevee:{normal:{level:eeveeShared},gmax:{baseForm:"normal",formOnly:[["SM010101",1],["SM010304",1],["SM010102",1]]}},
+  vaporeon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["QM110302",1],["SM110206",1],["QM040303",1]]}},
+  jolteon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM130204",1],["SM080201",1],["SM070107",1]]}},
+  flareon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM100101",1],["SM010107",1],["SM100102",1]]}},
+  espeon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM140203",1],["SM060201",1],["SM180203",1]]}},
+  umbreon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM170105",1],["QM040302",1],["SM170202",1]]}},
+  leafeon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM120104",1],["QM010305",1],["SM170106",1]]}},
+  glaceon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM150202",1],["SM080201",1],["SM180201",1]]}},
+  sylveon:{normal:{level:eeveeShared,previous:["eevee","normal"],formOnly:[["SM010206",1],["SM100206",1],["SM140204",1]]}},
+
    pichu:{normal:{level:pikachuShared}},
    pikachu:{normal:{level:pikachuShared,previous:["pichu","normal"]},gmax:{baseForm:"normal",formOnly:[["SM130206",1],["SM010304",1],["SM180202",1]]}},
    raichu:{normal:{level:pikachuShared,previous:["pikachu","normal"]},alola:{baseForm:"normal",formOnly:[["SM140203",1],["SM140204",1],["SM110205",1]]},"mega-x":{baseForm:"normal"},"mega-y":{baseForm:"normal"}},

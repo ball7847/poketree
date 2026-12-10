@@ -59,7 +59,7 @@
     // Revived allies can enter a later encounter with the same object identity.
     // Do not inherit the previous encounter's handled-faint marker.
     for(const member of exp.party)if(alive(member))member._faintedHandled=false;
-    exp.hazards=new Map();exp.protection={};exp.screens={};exp.tailwind={};exp.tailwindDirty=false;
+    exp.hazards=new Map();exp.protection={};exp.screens={};exp.tailwind={};exp.wishes=[];exp.tailwindDirty=false;
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
     for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){
@@ -87,7 +87,7 @@
   }
   function clear(exp){
     for(const u of [...exp.party,...exp.enemies]){M.cancelCharge(exp,u);S.endBattle(u);}
-    exp.hazards=null;exp.protection=null;exp.screens=null;exp.tailwind=null;exp.tailwindDirty=false;
+    exp.hazards=null;exp.protection=null;exp.screens=null;exp.tailwind=null;exp.wishes=null;exp.tailwindDirty=false;
     for(const u of exp.party)G.progression?.applyPending(u,exp);
     exp.order=[];exp.plans=null;exp.roundMoves=null;exp.tiebreak=null;exp.speeds=null;exp.turnIndex=0;exp.round=0;
   }
@@ -97,6 +97,7 @@
     G.regions.addStep(exp.id);
   }
   function fallbackAttack(exp,u,count=1){
+    const v=S.ensure(u).volatile;v.helpingHandActive=!!v.helpingHand;delete v.helpingHand;
     // Every strike is an actual basic attack, including independent critical,
     // PP, tool and ability calculations. Re-select a living target each strike.
     for(let hit=0;hit<count;hit++){
@@ -117,6 +118,7 @@
       record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")"+(count===2?" · "+(hit+1)+"타":""));
       if(victim.hp===0)handleFaint(exp,victim);
     }
+    delete v.helpingHandActive;
   }
   function finalize(exp){
     if(!exp.party.some(alive)){
@@ -167,6 +169,7 @@
     const doubleBasic=!!volatile.nextBasicDouble;
     delete volatile.nextBasicDouble;
     const finishPersonalTurn=()=>{
+      if(S.afterPersonalTurn(unit,exp))record(exp,unit.name+" · 하품으로 잠듦");
       if(volatile.soundBlockTurns>0){
         if(--volatile.soundBlockTurns===0)record(exp,unit.name+" · 소리 기술 봉쇄 종료");
       }
@@ -182,7 +185,7 @@
       if(next>=exp.order.length)resolveRoundEnd(exp);
       return;
     }
-    const interruption=S.beforeAction(unit);
+    const interruption=S.beforeAction(unit,Math.random,exp);
     if(interruption)M.cancelCharge(exp,unit);
     if(interruption==="confusion"){
       const amount=Damage.confusionDamage(unit);
@@ -229,8 +232,20 @@
       if(effect.unit.hp===0)handleFaint(exp,effect.unit);
     }
     M.endRoundHazards(exp,u=>handleFaint(exp,u));
+    // Eevee family Wish is delayed until the next complete round end.
+    for(const wish of [...(exp.wishes||[])])if(wish.dueRound<=exp.round){
+      for(const ally of (wish.side==="ally"?exp.party:exp.enemies).filter(u=>u.hp>0)){
+        const amount=Math.min(ally.maxHp-ally.hp,wish.amount);
+        ally.hp+=amount;if(amount)record(exp,ally.name+" · 희망사항 HP "+amount+" 회복");
+      }
+    }
+    if(exp.wishes)exp.wishes=exp.wishes.filter(w=>w.dueRound>exp.round);
+    for(const member of [...exp.party,...exp.enemies].filter(alive))if(S.ensure(member).volatile.aquaRing){
+      const amount=Math.min(member.maxHp-member.hp,Math.floor(member.maxHp/16));
+      member.hp+=amount;if(amount)record(exp,member.name+" · 아쿠아링 HP "+amount+" 회복");
+    }
     for(const member of [...exp.party,...exp.enemies].filter(alive)){
-      if(S.cureAtRoundEnd(member))record(exp,member.name+" · 탈피로 주요 상태이상 치료");
+      if(S.cureAtRoundEnd(member,Math.random,exp))record(exp,member.name+" · 탈피로 주요 상태이상 치료");
     }
     for(const member of [...exp.party,...exp.enemies]){
       const v=S.ensure(member).volatile;delete v.removedType;delete v.flinch;delete v.rankRaisedThisRound;

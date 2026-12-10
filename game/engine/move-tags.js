@@ -35,7 +35,7 @@
  function validateEffects(raw,h,damage){
    if(raw.accuracy!==null&&raw.accuracy!==undefined&&!chance(raw.accuracy))fail("명중률");
    if(raw.status!==undefined&&(!h("상태이상")||damage||!statuses.includes(raw.status)))fail("상태이상");
-   if(h("상태이상")&&!(damage?(raw.secondary||raw.confuseIfRankRaisedThisRound||raw.gmaxParalysis):raw.status))fail("상태이상 누락");
+   if(h("상태이상")&&!(damage?(raw.secondary||raw.confuseIfRankRaisedThisRound||raw.gmaxParalysis||raw.gmaxInfatuation):raw.status))fail("상태이상 누락");
    if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
    if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
    if(raw.nextBasicDouble!==undefined&&(raw.nextBasicDouble!==true||!damage||!h("단일-적1체")||!h("접촉")))fail("유턴 연속 기본공격");
@@ -52,7 +52,11 @@
    if(raw.tailwind&&(!(!damage&&h("광역-아군")&&raw.tailwind.duration===4&&raw.tailwind.multiplier===2)))fail("순풍");
    if(raw.defenseStat!==undefined&&(raw.defenseStat!=="defense"||raw.category!=="special"||!damage))fail("특수 물리 방어 참조");
    if(raw.confuseIfRankRaisedThisRound!==undefined&&(raw.confuseIfRankRaisedThisRound!==true||!damage||!h("상태이상")))fail("랭크 상승 혼란");
-   if(raw.gmaxParalysis!==undefined&&(raw.gmaxParalysis!==true||!damage||!h("상태이상")))fail("거다이만뢰 마비");
+   if(raw.gmaxInfatuation!==undefined&&(raw.gmaxInfatuation!==true||!damage||!h("상태이상")))fail("거다이포옹 헤롱헤롱");
+    if(raw.foulPlay!==undefined&&(raw.foulPlay!==true||!damage||raw.category!=="physical"))fail("속임수 공격 참조");
+    if(raw.knockOff!==undefined&&(raw.knockOff!==true||!damage||!h("단일-적1체")))fail("탁쳐서떨구기");
+    if(raw.freezeDry!==undefined&&(raw.freezeDry!==true||!damage||raw.type!=="ice"))fail("프리즈드라이 물 상성");
+    if(raw.gmaxParalysis!==undefined&&(raw.gmaxParalysis!==true||!damage||!h("상태이상")))fail("거다이만뢰 마비");
    if(raw.terrainOnUse!==undefined&&(!damage||!h("필드")||!["electric","grassy","psychic","misty"].includes(raw.terrainOnUse)||!positive(raw.duration)))fail("공격 필드");
    if(raw.terrain!==undefined&&(!(!damage&&h("필드")&&raw.terrain==="electric"&&positive(raw.duration))))fail("필드 변화기");
    if(raw.weatherAccuracy&&(!damage||Object.entries(raw.weatherAccuracy).some(([k,v])=>!weathers.includes(k)||v!==null&&!chance(v))))fail("날씨별 명중률");
@@ -99,7 +103,7 @@
    if(["effect","target","ranks","sunStages","sunRanks","fixedHits","criticalAgainstTypes","criticalAlways","criticalRankBonus","hitCount","criticalTypes"].some(k=>Object.hasOwn(raw,k)))fail("파생 필드 직접 지정");
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
    const primary=["랭크업","랭크다운","상태이상","회복","날씨"].filter(h);
-   if(!damage&&(primary.length!==(h("방어막")||raw.tailwind||raw.terrain?0:1)||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
+   if(!damage&&(primary.length!==(h("방어막")||raw.tailwind||raw.terrain||raw.yawn||raw.helpingHand||raw.wish||raw.aquaRing?0:1)||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
    if(damage&&((rank&&!raw.hitRank&&!raw.selfHitRank&&!raw.allyRank&&!raw.enemyRank&&!raw.onKnockoutRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
    if((targetTags[0]==="필드")!==!!(h("날씨")||raw.terrain))fail("필드/날씨 대상");
    validateEffects(raw,h,damage);
@@ -127,7 +131,7 @@
    }else if(Object.hasOwn(raw,"critical"))fail("급소 태그 누락");
    if(!rank&&(Object.hasOwn(raw,"rank")||Object.hasOwn(raw,"conditions")))fail("랭크 태그 누락");
    const {rank:rankMap,conditions,hits:hitSpec,critical:critSpec,...fields}=raw;
-   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":h("반동")?"recoil":"damage"):(h("방어막")?"ward":raw.tailwind?"tailwind":rank?"rank":h("회복")?"heal":h("날씨")?"weather":raw.terrain?"terrain":"status")};
+   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":h("반동")?"recoil":"damage"):(h("방어막")?"ward":raw.tailwind?"tailwind":rank?"rank":h("회복")?"heal":h("날씨")?"weather":raw.terrain?"terrain":raw.yawn?"yawn":raw.helpingHand?"helpingHand":raw.wish?"wish":raw.aquaRing?"aquaRing":"status")};
    if(damage)result.damageType=damageType;
    if(fixedDamage)result.fixedDamage=fixedDamage;
    if(h("연속")){
@@ -170,7 +174,8 @@
    "removeType","requiresTargetAttack","stealTool","statusPowerMultiplier","selfFaintOnHit",
    "checkTypeImmunity","blockPpGainOnUse","spin","selfDebuff","attackStat","terrainPulse",
    "hpScaledPower","ward","enemyRank","allyRank","healByWeather","weather","duration",
-   "weatherVariants","drain","charge","hazard","thawSelf"
+   "weatherVariants","drain","charge","hazard","thawSelf",
+    "yawn","helpingHand","wish","aquaRing","foulPlay","knockOff","freezeDry","gmaxInfatuation"
  ]);
  function definitions(entries){
    const seen=new Set();

@@ -4,7 +4,7 @@
  const G=window.PokeTree,P=G.Pokemon,T=G.techniques,{state}=G;
  const families=Object.values(window.POKE_FAMILIES);
  const familyBySpecies=new Map();
- const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트","pidgeotite":"피죤투나이트","beedrillite":"독침붕나이트","thunder-stone":"천둥의돌","pancake":"팬케이크","raichunite-x":"라이츄나이트X","raichunite-y":"라이츄나이트Y"};
+ const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트","pidgeotite":"피죤투나이트","beedrillite":"독침붕나이트","thunder-stone":"천둥의돌","pancake":"팬케이크","raichunite-x":"라이츄나이트X","raichunite-y":"라이츄나이트Y","water-stone":"물의돌","fire-stone":"불꽃의돌","sun-stone":"태양의돌","moon-stone":"달의돌","leaf-stone":"리프의돌","ice-stone":"얼음의돌","dawn-stone":"각성의돌","white-mochi":"백색떡"};
  for(const family of families){
    const lineage=new Set();
    let species=family.base;
@@ -116,7 +116,9 @@
    return changed;
  }
  function formOptions(unit){
-   return unit.form==="normal"?Object.entries(familyBySpecies.get(unit.species)?.forms[unit.species]||{}):[];
+   if(unit.form==="normal")return Object.entries(familyBySpecies.get(unit.species)?.forms[unit.species]||{});
+   const item=window.POKE_FAMILY_RETURN_ITEMS?.[unit.species]?.[unit.form];
+   return item?[["normal",item]]:[];
  }
  function transform(unit,form,item){
    if(!owns(unit)||unit.expedition!==null)return "귀환한 포켓몬만 폼을 변경할 수 있습니다.";

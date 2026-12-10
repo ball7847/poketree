@@ -312,8 +312,8 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
 
 test("only the approved family registry ships; aliases and starter loadouts stay empty",()=>{
  const {G,W}=boot(false);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,113);
- assert.equal(Object.keys(W.POKE_MOVES).length,113);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,140);
+ assert.equal(Object.keys(W.POKE_MOVES).length,140);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
  for(const u of G.state.roster){
@@ -321,10 +321,11 @@ test("only the approved family registry ships; aliases and starter loadouts stay
   if(u.species==="pidgey")assert.deepEqual([...u.learnedMoves],["QM010101","SM030203"]);
   else if(u.species==="caterpie")assert.deepEqual([...u.learnedMoves],["QM010101","SM070101"]);
   else if(u.species==="pikachu")assert.deepEqual([...u.learnedMoves],["QM010107","SM130201"]);
+  else if(u.species==="eevee")assert.deepEqual([...u.learnedMoves],[...G.techniques.levelMoves("eevee",u.level)]);
   else assert.equal(u.learnedMoves.length,0);
  }
  assert.equal(G.techniques.executable("QM010104"),false);
- assert.equal(G.techniques.executable("SM010101"),false);
+ assert.equal(G.techniques.executable("SM010101"),true);
 });
 test("v1/v2 old snapshots cannot bypass the approved v4 one-time reset",()=>{
  for(const version of [1,2]){

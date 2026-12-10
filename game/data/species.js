@@ -139,8 +139,38 @@ function approvedPikachu(id,species){
  };
 }
 
+// User-approved Eevee family: source catalog is deliberately left untouched.
+const eeveeRows={
+ eevee:{normal:[65,[55,55,50,45,65,55],"이브이","normal"],gmax:[65,[255,55,50,45,65,55],"거다이맥스 이브이","normal"]},
+ vaporeon:{normal:[184,[130,65,60,110,95,65],"샤미드","water"]},
+ jolteon:{normal:[184,[65,65,60,110,95,130],"쥬피썬더","electric"]},
+ flareon:{normal:[184,[65,130,60,95,110,65],"부스터","fire"]},
+ espeon:{normal:[184,[65,65,60,130,95,110],"에브이","psychic"]},
+ umbreon:{normal:[184,[95,65,110,60,130,65],"블래키","dark"]},
+ leafeon:{normal:[184,[65,110,130,60,65,95],"리피아","grass"]},
+ glaceon:{normal:[184,[65,60,110,130,95,65],"글레이시아","ice"]},
+ sylveon:{normal:[184,[95,65,65,110,130,60],"님피아","fairy"]}
+};
+const eeveeAbilities={
+ eevee:["adaptability","normalize"],
+ vaporeon:["water-absorb","hydration"],jolteon:["volt-absorb","quick-feet"],
+ flareon:["flash-fire","guts"],espeon:["synchronize","magic-bounce"],
+ umbreon:["synchronize","inner-focus"],leafeon:["leaf-guard","chlorophyll"],
+ glaceon:["snow-cloak","ice-body"],sylveon:["cute-charm","pixilate"]
+};
+function approvedEevee(id,species){
+ const rows=eeveeRows[id];if(!rows)return species;
+ const slots=eeveeAbilities[id].map((ability,i)=>({id:ability,hidden:i===1,slot:i===1?3:1}));
+ return {...species,genderRate:1,growth:"medium-fast",baseExp:rows.normal[0],
+  forms:{...species.forms,...Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name,type]])=>[form,{
+   ...species.forms[form],name,baseExp,approved:true,types:[type],
+   base:Object.fromEntries(familyStats.map((key,i)=>[key,stats[i]])),abilities:slots
+  }]))}
+ };
+}
 const rattataAbilities=Object.freeze([{id:"guts",hidden:false,slot:1},{id:"hustle",hidden:false,slot:2}]);
 window.POKE_FAMILIES=Object.freeze({
+  eevee:{base:"eevee",evolutions:{},itemEvolutions:{eevee:[{to:"vaporeon",item:"water-stone"},{to:"jolteon",item:"thunder-stone"},{to:"flareon",item:"fire-stone"},{to:"espeon",item:"sun-stone"},{to:"umbreon",item:"moon-stone"},{to:"leafeon",item:"leaf-stone"},{to:"glaceon",item:"ice-stone"},{to:"sylveon",item:"dawn-stone"}]},forms:{eevee:{gmax:"max-soup"}}},
   pikachu:{base:"pichu",evolutions:{pichu:{to:"pikachu",level:10}},itemEvolutions:{pikachu:[{to:"raichu",item:"thunder-stone"},{to:"raichu",form:"alola",item:"pancake"}]},forms:{pikachu:{gmax:"max-soup"},raichu:{"mega-x":"raichunite-x","mega-y":"raichunite-y"}}},
   weedle:{base:"weedle",evolutions:{weedle:{to:"kakuna",level:7},kakuna:{to:"beedrill",level:10}},forms:{beedrill:{mega:"beedrillite"}}},
   caterpie:{base:"caterpie",evolutions:{caterpie:{to:"metapod",level:7},metapod:{to:"butterfree",level:10}},forms:{butterfree:{gmax:"max-soup"}}},
@@ -151,6 +181,7 @@ window.POKE_FAMILIES=Object.freeze({
   charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}},
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
+window.POKE_FAMILY_RETURN_ITEMS=Object.freeze({...window.POKE_FAMILY_RETURN_ITEMS,eevee:{gmax:"white-mochi"}});
 window.POKE_ABILITIES=Object.freeze({
   static:{name:"정전기"},
   "lightning-rod":{name:"피뢰침"},
@@ -158,6 +189,14 @@ window.POKE_ABILITIES=Object.freeze({
   "electric-surge":{name:"일렉트릭메이커",startTerrain:{kind:"electric",remaining:5}},
   sniper:{name:"스나이퍼",criticalDamageMultiplier:1.5},
   adaptability:{name:"적응력",stabMultiplier:2},
+  normalize:{name:"노말스킨"},
+  "water-absorb":{name:"저수"},hydration:{name:"촉촉바디"},
+  "volt-absorb":{name:"축전"},"quick-feet":{name:"속보"},
+  "flash-fire":{name:"타오르는불꽃"},synchronize:{name:"싱크로"},
+  "magic-bounce":{name:"매직미러"},"inner-focus":{name:"정신력"},
+  "leaf-guard":{name:"리프가드"},"snow-cloak":{name:"눈숨기"},
+  "ice-body":{name:"아이스바디",healing:{weather:"snow",denominator:16}},"cute-charm":{name:"헤롱헤롱바디"},
+  pixilate:{name:"페어리스킨"},
   "shield-dust":{name:"인분"},
   "shed-skin":{name:"탈피",cureMajorChance:30},
   "compound-eyes":{name:"복안",accuracyMultiplier:1.3},
@@ -181,6 +220,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):caterpieFamilies[id]?approvedCaterpie(id,species):weedleForms[id]?approvedWeedle(id,species):pikachuStats[id]?approvedPikachu(id,id==="pikachu"?applyCosplayAbilities(species):species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):caterpieFamilies[id]?approvedCaterpie(id,species):weedleForms[id]?approvedWeedle(id,species):pikachuStats[id]?approvedPikachu(id,id==="pikachu"?applyCosplayAbilities(species):species):eeveeRows[id]?approvedEevee(id,species):approvedForms(id,species)
   ])
 ));

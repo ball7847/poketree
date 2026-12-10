@@ -1,3 +1,13 @@
+# 2026-12-10 이브이 계열 구현 중 — 병합 및 배포 전 검증 필수
+
+- 사용자 최종 개발 전체 승인. 개발 브랜치 `feature/eevee-family-approved-20261210`, 초안 PR [#27](https://github.com/ball7847/poketree/pull/27). 기준 main `15dacca7efbb91e20885c9e064c1e402b53834cb`. **전체 CI, 이전 저장 v4·브라우저 호환 검증, PR 병합, Pages 배포가 실제 확인되기 전에는 완료로 표기하지 말 것.**
+- 승인 데이터 전체: [design-summary.md](design-summary.md)의 최신 이브이 9종·10폼, 17특성, 10전환, 공통 기술15/전용 기술27개 배정 및 기존 원본 유지 규칙. 작업 브랜치는 game/data/{species,moves,techniques}.js 및 game/engine/{progression,techniques,move-tags,move-effects,battle-status,combat,damage}.js, tests/*.test.cjs를 갱신함.
+- 예상 실행 기술 113+27=140개(QM40/SM100), 원작 전국도감 1025종·원작 기술 937개. 기존 기술 ID/효과와 저장 v4 보존. 신규 ID는 `game/data/moves.js`에 중복 없이 등록됨.
+- 진행 중 회귀 문제는 CI 로그로 원인별 수정; 테스트의 과거 고정 전체 기술 개수와 미구현 이브이 가정은 신규 등록에 맞춰 검증 범위를 정정. 새 `tests/eevee-family.test.cjs` 12개 케이스. `npm run check:content`와 `npm run verify`의 전체 최종 통과 결과는 실제 최신 SHA의 CI에서 확인할 것.
+- 남은 마감 조건: 신규 효과/특성/폼체인지 검증 → 전체 Node/Chromium/이전 저장 검증 → PR ready → CI green → main 병합 → Pages 정식 배포 → 공개 경로/ deploy-revision SHA 일치 확인. 일부 미완료 상태에서 병합하거나 완료로 주장하지 않음.
+
+---
+
 # 2026-12-10 중간점검 · 콘텐츠 계약과 개발 진입점
 
 - 기반 main `0d3788199ebdd60135f6cbefc7e7d063a563788c`. 피카츄까지 승인 실행 기술 113개, 원작 937기술, 전국도감 1,025종과 저장 v4 계약을 유지한다.
