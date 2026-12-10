@@ -21,7 +21,10 @@ test("former six demo species retain national catalog values",()=>{
   const source=catalog.POKE_NATIONAL_CATALOG.species[id];
   assert.ok(actual,id);
   assert.equal(actual.dex,source.dex,id);
-  if(id==="rattata"){
+  if(id==="pidgey"){
+   assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["keen-eye","big-pecks"]);
+   assert.equal(JSON.stringify(source.forms.normal.abilities.map(a=>a.id)),JSON.stringify(["keen-eye","tangled-feet","big-pecks"]));
+  }else if(id==="rattata"){
    assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["guts","hustle"]);
    assert.equal(JSON.stringify(actual.forms.alola),JSON.stringify(source.forms.alola));
   }else{
