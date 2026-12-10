@@ -195,7 +195,7 @@ window.POKE_ABILITIES=Object.freeze({
   "flash-fire":{name:"타오르는불꽃"},synchronize:{name:"싱크로"},
   "magic-bounce":{name:"매직미러"},"inner-focus":{name:"정신력"},
   "leaf-guard":{name:"리프가드"},"snow-cloak":{name:"눈숨기"},
-  "ice-body":{name:"아이스바디"},"cute-charm":{name:"헤롱헤롱바디"},
+  "ice-body":{name:"아이스바디",healing:{weather:"snow",denominator:16}},"cute-charm":{name:"헤롱헤롱바디"},
   pixilate:{name:"페어리스킨"},
   "shield-dust":{name:"인분"},
   "shed-skin":{name:"탈피",cureMajorChance:30},
