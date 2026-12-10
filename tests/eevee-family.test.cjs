@@ -177,3 +177,36 @@ test("Cute Charm contact checks genders, Quick Feet boosts statused Speed, and L
  const guard=G.Pokemon.create({id:"g",species:"leafeon",level:60,abilitySlots:["leaf-guard"]});
  assert.equal(S.inflict(guard,"burn",{weather:{kind:"sun"}}),false);
 });
+
+test("Synchronize copies major status to its inflictor without recursive reflection",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const sync=G.Pokemon.create({id:"s",species:"umbreon",level:60});
+ const source=G.Pokemon.create({id:"o",species:"vaporeon",level:60,side:"enemy"});
+ const exp={party:[sync],enemies:[source],source,weather:null,terrain:null};
+ assert.equal(S.inflict(sync,"burn",exp),true);
+ assert.equal(S.ensure(sync).major.kind,"burn");
+ assert.equal(S.ensure(source).major.kind,"burn");
+});
+test("Magic Bounce reflects an opposing rank-lowering status move to its user",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const a=G.Pokemon.create({id:"a",species:"eevee",level:50});
+ const b=G.Pokemon.create({id:"b",species:"espeon",level:50,side:"enemy",abilitySlots:["synchronize","magic-bounce"]});
+ const exp={id:"windy",round:2,party:[a],enemies:[b],logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+ const old=Math.random;try{
+  Math.random=()=>.5;
+  assert.equal(W.PokeMoveEffects.execute(exp,a,{moveId:"QM010309",move:W.POKE_MOVES.QM010309},()=>{}).failed,false);
+  assert.equal(S.ensure(b).ranks.attack,0);
+  assert.equal(S.ensure(a).ranks.attack,-1);
+ }finally{Math.random=old;}
+});
+test("Hydration cures status only in rain and Snow Cloak modifies incoming accuracy",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const water=G.Pokemon.create({id:"w",species:"vaporeon",level:50,abilitySlots:["water-absorb","hydration"]});
+ S.ensure(water).major={kind:"burn",counter:0};
+ assert.equal(S.cureAtRoundEnd(water,()=>1,{weather:{kind:"sun"}}),false);
+ assert.equal(S.cureAtRoundEnd(water,()=>1,{weather:{kind:"rain"}}),true);
+ const attacker=G.Pokemon.create({id:"a",species:"eevee",level:50});
+ const snow=G.Pokemon.create({id:"i",species:"glaceon",level:50,side:"enemy",abilitySlots:["snow-cloak"]});
+ const move=W.POKE_MOVES.SM110206;
+ assert.equal(S.accuracy(move,attacker,snow,{kind:"snow"}),S.accuracy(move,attacker,snow,{kind:"rain"})*.8);
+});
