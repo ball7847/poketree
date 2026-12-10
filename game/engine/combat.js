@@ -9,7 +9,7 @@
     let value=exp.speeds.get(unit);
     for(const id of Pokemon.activeAbilities(unit)){
       const bonus=window.POKE_ABILITIES?.[id]?.speed;
-      if(bonus&&bonus.weather===exp.weather?.kind)value*=bonus.multiplier;
+      if(bonus&&(bonus.weather===exp.weather?.kind||bonus.terrain===exp.terrain?.kind))value*=bonus.multiplier;
     }
     return value*(exp.tailwind?.[unit.side]?.remaining>0?exp.tailwind[unit.side].multiplier:1);
   }
@@ -43,7 +43,7 @@
       // Fixed action precedence only; TP is evaluated at the personal turn.
       exp.plans.set(u,actionPlan(exp,u));
     }
-    exp.orderWeather=exp.weather?.kind;
+    exp.orderWeather=exp.weather?.kind;exp.orderTerrain=exp.terrain?.kind;
     exp.order=members;sortRemaining(exp);exp.turnIndex=0;
     record(exp,exp.round+"라운드 시작");
   }
@@ -61,7 +61,11 @@
     exp.hazards=new Map();exp.protection={};exp.screens={};exp.tailwind={};exp.tailwindDirty=false;
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
-    for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){const w=window.POKE_ABILITIES?.[id]?.startWeather;if(w)exp.weather={...w};}
+    for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){
+      const ability=window.POKE_ABILITIES?.[id];
+      if(ability?.startWeather)exp.weather={...ability.startWeather};
+      if(ability?.startTerrain)exp.terrain={...ability.startTerrain};
+    }
     beginRound(exp);
   }
   function faint(exp,u){
@@ -108,6 +112,7 @@
       const actual=Math.min(victim.hp,result.damage);
       victim.hp=Math.max(0,victim.hp-result.damage);
       if(actual>0&&!u.battleStatus?.volatile?.blockPpGain)u.pp+=Pokemon.ppGain(u);
+      if(actual>0)S.contactStatic(u,victim,exp);
       record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")"+(count===2?" · "+(hit+1)+"타":""));
       if(victim.hp===0)handleFaint(exp,victim);
     }
@@ -129,14 +134,15 @@
     const done=exp.order.slice(0,exp.turnIndex);
     const pending=exp.order.slice(exp.turnIndex).filter(alive);
     const weatherChanged=exp.orderWeather!==exp.weather?.kind;
-    let changed=!!exp.formPlanChanged||weatherChanged||!!exp.tailwindDirty;
+    const terrainChanged=exp.orderTerrain!==exp.terrain?.kind;
+    let changed=!!exp.formPlanChanged||weatherChanged||terrainChanged||!!exp.tailwindDirty;
     if(weatherChanged)for(const unit of pending){
       for(const id of Pokemon.activeAbilities(unit)){
         const ability=window.POKE_ABILITIES?.[id];
         if(ability?.speed&&ability.speed.weather===exp.weather?.kind)record(exp,unit.name+" · "+ability.name+" 발동");
       }
     }
-    exp.formPlanChanged=false;exp.tailwindDirty=false;exp.orderWeather=exp.weather?.kind;
+    exp.formPlanChanged=false;exp.tailwindDirty=false;exp.orderWeather=exp.weather?.kind;exp.orderTerrain=exp.terrain?.kind;
     for(const u of pending){
       if(u.charge||u.battleStatus?.volatile?.repeat)continue;
       const initial=exp.plans.get(u);
@@ -226,7 +232,7 @@
       if(S.cureAtRoundEnd(member))record(exp,member.name+" · 탈피로 주요 상태이상 치료");
     }
     for(const member of [...exp.party,...exp.enemies]){
-      const v=S.ensure(member).volatile;delete v.removedType;delete v.flinch;
+      const v=S.ensure(member).volatile;delete v.removedType;delete v.flinch;delete v.rankRaisedThisRound;
       if(!alive(member))continue;
       for(const id of Pokemon.activeAbilities(member)){
         const a=window.POKE_ABILITIES?.[id],r=a?.residual;
