@@ -134,7 +134,7 @@ function approvedPikachu(id,species){
    base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),
    abilities:form==="alola"?[{id:"surge-surfer",hidden:false,slot:1}]:form==="mega-x"?[{id:"electric-surge",hidden:false,slot:1}]:
     form==="mega-y"?[{id:"no-guard",hidden:false,slot:1}]:pikachuAbilities,
-   ...(["mega-x","mega-y"].includes(form)?{replaceAbility:form==="mega-x"?"electric-surge":"no-guard",exclusiveAbility:true}:{})
+   ...(["mega-x","mega-y","alola"].includes(form)?{replaceAbility:form==="mega-x"?"electric-surge":form==="mega-y"?"no-guard":"surge-surfer",exclusiveAbility:true}:{})
   }]))}
  };
 }
