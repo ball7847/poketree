@@ -27,7 +27,7 @@ test("Rattata has Guts initially, unlocks Hustle at first blessing and retains t
  assert.deepEqual(Array.from(P.activeAbilities(u)),["guts","hustle"]);
  assert.deepEqual(Array.from(u.toolSlots),["a","b"]);
  assert.deepEqual(Array.from(u.moves),[]);
- assert.deepEqual(Array.from(u.learnedMoves),[]);
+ assert.deepEqual(Array.from(u.learnedMoves),["QM010101"]);
 });
 test("AP upgrades apply to existing blessings and cost individually",()=>{
  const G=boot(),P=G.Pokemon,u=P.create({id:"bless-2",species:"rattata",level:100});

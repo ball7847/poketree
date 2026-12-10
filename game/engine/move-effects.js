@@ -88,7 +88,7 @@
       G.record(exp,user.name+" · 아군 전체 방어, 리플렉터·빛의장막 설치 (2라운드)");
       return {failed:false};
     }
-    let activated=false,blockedByWard=false;
+    let activated=false,blockedByWard=false,successfulSelfFaint=false;
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){
@@ -102,6 +102,14 @@
         G.record(exp,target.name+" · 사이코필드로 우선도 기술 차단");continue;
       }
       activated=true;
+      if(move.requiresTargetAttack){
+        // Sucker Punch checks the target's chosen action in this round, not merely its speed.
+        const targetPlan=exp.plans?.get(target);
+        if(targetPlan&&targetPlan.move?.category==="status"){
+          G.record(exp,move.name+" · "+target.name+"은 공격 행동을 선택하지 않았습니다.");continue;
+        }
+      }
+      if(move.blockPpGainOnUse)S.ensure(user).volatile.blockPpGain=true;
       const probability=S.accuracy(move,user,target)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
       if(move.effect==="heal"){
@@ -140,6 +148,7 @@
         // Confirmed PokeTree rule: run every hit, even after reaching 0 HP.
         const result=D.roll(user,target,{move,weather:exp.weather,terrain:exp.terrain,screens:exp.screens,onAbility:(unit,name)=>G.record(exp,unit.name+" · "+name+" 발동")});
         const actual=Math.min(target.hp,result.damage);
+        if(move.selfFaintOnHit&&result.effectiveness!==0)successfulSelfFaint=true;
         target.hp=Math.max(0,target.hp-result.damage);
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
           G.record(exp,target.name+" 얼음 상태 해제 (불꽃 기술)");
@@ -160,6 +169,17 @@
           const v=S.ensure(user).volatile;delete v.bind;delete v.trap;
           for(const key of [...(exp.hazards?.keys()||[])])if(key.startsWith(user.side+":"))exp.hazards.delete(key);
           G.record(exp,user.name+" · 고속스핀: 스피드 +1 및 아군 진영 장판 해제");
+        }
+        if(move.stealTool&&actual>0&&user.side==="ally"&&target.side==="enemy"){
+          const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
+          if(slot>=0&&user.bag.length<G.DEMO.bagCapacity){
+            const id=target.toolSlots[slot];
+            target.toolSlots[slot]=null;
+            G.tools.recalculate(target);
+            user.bag.push("tool:"+id);
+            G.record(exp,user.name+" · "+target.name+"에게서 "+window.POKE_TOOL_DATA.items[id].name+" 탈취");
+            G.change("bags",exp.id);
+          }
         }
         if(move.effect==="recoil")recoil+=actual;
       }
@@ -184,6 +204,9 @@
       const damage=move.tags?.includes("반동")?Math.floor(recoil*move.recoil):Math.max(1,Math.floor(recoil*move.recoil));
       user.hp=Math.max(0,user.hp-damage);
       G.record(exp,user.name+" 반동 "+damage+" 피해");
+    }
+    if(successfulSelfFaint){
+      user.hp=0;G.record(exp,user.name+" · 목숨걸기로 기절");
     }
     if(move.effect==="selfdestruct"){
       user.hp=0;G.record(exp,user.name+" 자폭");

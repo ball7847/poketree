@@ -10,7 +10,11 @@
  const fireShared=Object.freeze(fireIds.map((id,index)=>Object.freeze([id,levels[index]])));
  const waterIds=["QM010101","SM110201","QM010103","SM110202","QM090301","QM110301","SM170201","QM010303","SM020201","SM150201","SM020101","SM090201","SM010202","SM020202","SM110203"];
  const waterShared=Object.freeze(waterIds.map((id,index)=>Object.freeze([id,levels[index]])));
+ const rattataIds=["QM010101","SM170101","QM010304","QM010107","QM010305","SM170102","QM010306","SM170103","SM010107","SM010108","QM170101","SM090101","SM020203","SM010109","SM010110"];
+ const rattataShared=Object.freeze(rattataIds.map((id,i)=>Object.freeze([id,levels[i]])));
  window.POKE_GAME_LEARNSETS=Object.freeze({
+   rattata:{normal:{level:rattataShared}},
+   raticate:{normal:{level:rattataShared,previous:["rattata","normal"]}},
    squirtle:{normal:{level:waterShared}},
    wartortle:{normal:{level:waterShared,previous:["squirtle","normal"]}},
    blastoise:{normal:{level:waterShared,previous:["wartortle","normal"]},mega:{baseForm:"normal"},gmax:{baseForm:"normal",formOnly:[["SM110204",1],["SM010304",1],["SM090202",1]]}},
