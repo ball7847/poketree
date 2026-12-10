@@ -25,9 +25,9 @@ function scene(W,id,opts={}){
  return {G,unit,foe,exp,exec};
 }
 test("registered 4 Weedle forms, exact stats, hidden traits, evolution, 15 exact levels and original snapshot",()=>{
- const W=boot(),G=W.PokeTree;assert.equal(Object.keys(W.POKE_MOVES).length,96);
- assert.equal(Object.keys(W.POKE_MOVES).filter(x=>x.startsWith("QM")).length,27);
- assert.equal(Object.keys(W.POKE_MOVES).filter(x=>x.startsWith("SM")).length,69);
+ const W=boot(),G=W.PokeTree;assert.equal(Object.keys(W.POKE_MOVES).length,113);
+ assert.equal(Object.keys(W.POKE_MOVES).filter(x=>x.startsWith("QM")).length,31);
+ assert.equal(Object.keys(W.POKE_MOVES).filter(x=>x.startsWith("SM")).length,82);
  for(const [name,baseExp,stats,abilities] of [
   ["weedle",39,[40,35,30,20,20,50],["shield-dust","swarm"]],
   ["kakuna",72,[45,25,50,25,25,35],["shed-skin","swarm"]],
