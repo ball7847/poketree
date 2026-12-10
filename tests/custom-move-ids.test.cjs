@@ -312,8 +312,8 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
 
 test("only the approved family registry ships; aliases and starter loadouts stay empty",()=>{
  const {G,W}=boot(false);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,113);
- assert.equal(Object.keys(W.POKE_MOVES).length,113);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,140);
+ assert.equal(Object.keys(W.POKE_MOVES).length,140);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
  for(const u of G.state.roster){
