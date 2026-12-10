@@ -51,6 +51,18 @@
     user.charge=null;
     window.PokeTree.record(exp,user.name+" · 충전 취소 (PP 반환)");
   }
+  // Contract for a future berry catalog: an adapter may consume a documented
+  // equipped berry and apply its effect. Without an adapter no items are invented.
+  function consumeTargetBerry(exp,user,target,move){
+    const system=window.PokeBerrySystem;
+    if(!system||typeof system.consumeFromTarget!=="function")return false;
+    return system.consumeFromTarget({exp,user,target,move})===true;
+  }
+  function effectiveSpAttack(user){
+    const stage=S.ensure(user).ranks.spAttack;
+    const factor=stage>=0?1+.2*stage:1/(1+.2*Math.abs(stage));
+    return Math.floor(user.spAttack*factor);
+  }
   function execute(exp,user,plan,applyFaint){
     const G=window.PokeTree,move=resolve(plan.move,exp.weather,exp.terrain,user),charging=user.charge;
     const release=charging?.move===plan.move;
@@ -130,7 +142,9 @@
       }
       if(move.effect==="rank"){
         for(const change of (exp.weather?.kind==="sun"&&move.sunRanks?move.sunRanks:move.ranks||[move.rank])){
-          S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");
+          S.rank(target,change.stat,change.stages);
+          if(change.stat==="speed"){exp.speeds?.set(target,S.speed(target));exp.formPlanChanged=true;}
+          G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");
         }
         if(move.selfDebuff)for(const change of move.selfDebuff){
           S.rank(user,change.stat,change.stages);G.record(exp,user.name+"의 "+change.stat+" 랭크 변화");
@@ -138,6 +152,10 @@
         continue;
       }
       if(move.effect==="status"){
+        // Powders do not affect Grass Pokémon; do not change other status moves.
+        if(move.tags?.includes("가루")&&S.types(target).includes("grass")){
+          G.record(exp,target.name+" · 가루 기술 무효");continue;
+        }
         // E.g. Thunder Wave cannot paralyze Ground targets (Electric immunity).
         if(move.type==="electric"&&D.effectiveness(move.type,target)===0){
           G.record(exp,target.name+"에게 "+move.name+" 효과 없음");continue;
@@ -164,15 +182,18 @@
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
           G.record(exp,target.name+" 얼음 상태 해제 (불꽃 기술)");
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
-        if(result.damage>0&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
+        const shieldDust=G.Pokemon.activeAbilities(target).includes("shield-dust");
+        if(result.damage>0&&!shieldDust&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
           G.record(exp,target.name+" · "+move.secondary.kind+" 상태이상");
-        if(actual>0&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
-        if(actual>0&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
+        if(actual>0&&!shieldDust&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
+        if(actual>0&&!shieldDust&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
           for(const change of move.hitRank.ranks){S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");}
         }
         if(actual>0&&move.selfHitRank&&Math.random()*100<move.selfHitRank.chance){
           for(const change of move.selfHitRank.ranks){S.rank(user,change.stat,change.stages);G.record(exp,user.name+"의 "+change.stat+" 랭크 변화");}
         }
+        if(move.consumeBerry&&actual>0&&consumeTargetBerry(exp,user,target,move))
+          G.record(exp,user.name+" · "+target.name+"의 나무열매 섭취 효과 발동");
         if(move.effect==="drain"&&actual>0){
           const amount=move.tags?.includes("흡수")?Math.floor(actual*move.drain):Math.max(1,Math.floor(actual*move.drain));
           const recovered=Math.min(user.maxHp-user.hp,amount);
@@ -204,13 +225,24 @@
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
     }
+    if(move.pollenPuff){
+      const healBase=Math.max(1,Math.floor(effectiveSpAttack(user)*move.pollenPuff.healNumerator/move.pollenPuff.healDenominator));
+      for(const ally of allies.filter(t=>t.hp>0)){
+        const restored=Math.min(ally.maxHp-ally.hp,healBase);
+        ally.hp+=restored;
+        if(restored)G.record(exp,move.name+" → "+ally.name+" HP "+restored+" 회복");
+      }
+    }
     if(move.rechargeOnDamage&&damaged)S.ensure(user).volatile.recharge=true;
     if(move.repeatTurns){
       const v=S.ensure(user).volatile;
       if(!repeating)v.repeat={moveId:plan.moveId,remaining:move.repeatTurns[Math.floor(Math.random()*move.repeatTurns.length)]};
       if(--v.repeat.remaining===0){delete v.repeat;if(move.selfConfusion)S.inflict(user,"confusion",exp);}
     }
-    if(move.enemyRank)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))for(const change of move.enemyRank)S.rank(enemy,change.stat,change.stages);
+    if(move.enemyRank)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0)){
+      if(G.Pokemon.activeAbilities(enemy).includes("shield-dust"))continue;
+      for(const change of move.enemyRank)S.rank(enemy,change.stat,change.stages);
+    }
     if(move.hazard)addHazard(exp,chosen[0].side,move.hazard);
     if(move.allyRank)for(const ally of allies.filter(u=>u.hp>0)){
       for(const change of move.allyRank){S.rank(ally,change.stat,change.stages);G.record(exp,ally.name+"의 "+change.stat+" 랭크 변화");}
