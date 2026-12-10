@@ -14,6 +14,7 @@
     const {species,form}=template(unit.species,unit.form);
     const slots=unit.abilitySlots||[];
     if(!form.replaceAbility)return [...new Set(slots)];
+    if(form.exclusiveAbility)return [form.replaceAbility];
     const hidden=species.forms.normal.abilities.find(ability=>ability.hidden)?.id;
     return [...new Set([form.replaceAbility,...(slots.length===2&&hidden?[hidden]:[])])];
   }
