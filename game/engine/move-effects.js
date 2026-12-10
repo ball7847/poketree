@@ -112,7 +112,7 @@
     }
     let activated=false,blockedByWard=false,successfulSelfFaint=false;
     const faintCandidates=new Set();
-    let recoil=0,damaged=false;
+    let recoil=0,damaged=false,knockoutByMove=false;
     for(const target of chosen){
       if(target.side!==user.side&&exp.protection&&exp.round!=null&&exp.protection[target.side]===exp.round){
         G.record(exp,target.name+" · 다이월로 기술 차단");
@@ -179,6 +179,7 @@
         if(move.selfFaintOnHit&&result.effectiveness!==0)successfulSelfFaint=true;
         target.hp=Math.max(0,target.hp-result.damage);
         if(actual>0)damaged=true;
+        if(actual>0&&target.hp===0)knockoutByMove=true;
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
           G.record(exp,target.name+" 얼음 상태 해제 (불꽃 기술)");
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
@@ -191,6 +192,10 @@
         }
         if(actual>0&&move.selfHitRank&&Math.random()*100<move.selfHitRank.chance){
           for(const change of move.selfHitRank.ranks){S.rank(user,change.stat,change.stages);G.record(exp,user.name+"의 "+change.stat+" 랭크 변화");}
+        }
+        if(move.soundBlockTurns&&actual>0&&target.hp>0){
+          S.ensure(target).volatile.soundBlockTurns=move.soundBlockTurns;
+          G.record(exp,target.name+" · 소리 기술 2회 개인 턴 동안 봉쇄");
         }
         if(move.consumeBerry&&actual>0&&consumeTargetBerry(exp,user,target,move))
           G.record(exp,user.name+" · "+target.name+"의 나무열매 섭취 효과 발동");
@@ -224,6 +229,16 @@
     if(!activated){
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
+    }
+    if(move.nextBasicDouble){
+      S.ensure(user).volatile.nextBasicDouble=true;
+      G.record(exp,user.name+" · 다음 개인 턴의 기본공격 2회 강화");
+    }
+    if(move.onKnockoutRank&&knockoutByMove){
+      for(const [stat,stages] of Object.entries(move.onKnockoutRank)){
+        S.rank(user,stat,stages);
+        G.record(exp,user.name+" · 마지막일침 처치 보너스 "+stat+" +"+stages);
+      }
     }
     if(move.pollenPuff){
       const healBase=Math.max(1,Math.floor(effectiveSpAttack(user)*move.pollenPuff.healNumerator/move.pollenPuff.healDenominator));
