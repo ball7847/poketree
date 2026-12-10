@@ -18,10 +18,11 @@
     const a=ensure(attacker).ranks.accuracy,d=ensure(defender).ranks.evasion;
     return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)));
   }
+  function types(u){return window.PokePokemon.template(u.species,u.form).form.types.filter(t=>t!==u.battleStatus?.volatile?.removedType);}
   function grounded(u){
     // Flying typing is supported; Levitate, Air Balloon and forced grounding
     // require their own confirmed ability/item/move implementations.
-    return !window.PokePokemon.template(u.species,u.form).form.types.includes("flying");
+    return !types(u).includes("flying");
   }
   function inflict(u,kind,field={}){
     if(u.hp<=0)return false;
@@ -35,16 +36,17 @@
       return true;
     }
     if(status.major)return false;
-    const types=window.PokePokemon.template(u.species,u.form).form.types;
-    if((kind==="burn"&&types.includes("fire"))||
-       (kind==="paralysis"&&types.includes("electric"))||
-       ((kind==="poison"||kind==="toxic")&&(types.includes("steel")||types.includes("poison")))||
-       (kind==="freeze"&&types.includes("ice")))return false;
+    const activeTypes=types(u);
+    if((kind==="burn"&&activeTypes.includes("fire"))||
+       (kind==="paralysis"&&activeTypes.includes("electric"))||
+       ((kind==="poison"||kind==="toxic")&&(activeTypes.includes("steel")||activeTypes.includes("poison")))||
+       (kind==="freeze"&&activeTypes.includes("ice")))return false;
     status.major={kind,counter:0};
     return true;
   }
   function beforeAction(u,roll=Math.random){
     const s=ensure(u),m=s.major;
+    if(s.volatile.flinch){delete s.volatile.flinch;return "풀죽어서 행동하지 못했습니다.";}
     if(m?.kind==="sleep"){
       m.counter++;
       if(m.counter===1||(m.counter===2&&roll()>=1/3))return "잠들어 행동하지 못했습니다.";
@@ -89,8 +91,8 @@
   function fieldEndRound(exp){
     const effects=[];
     for(const u of [...exp.party,...exp.enemies].filter(x=>x.hp>0)){
-      const types=window.PokePokemon.template(u.species,u.form).form.types;
-      if(exp.weather?.kind==="sandstorm"&&!types.some(t=>["rock","ground","steel"].includes(t))){
+      const activeTypes=types(u);
+      if(exp.weather?.kind==="sandstorm"&&!activeTypes.some(t=>["rock","ground","steel"].includes(t))){
         const amount=Math.min(u.hp,Math.max(1,Math.floor(u.maxHp/16)));
         u.hp-=amount;effects.push({unit:u,amount,kind:"sandstorm"});
       }
@@ -107,5 +109,5 @@
     const factor=rank>=0?1+.2*rank:1/(1+.2*Math.abs(rank));
     return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?.5:1));
   }
-  window.PokeBattleStatus=Object.freeze({create,ensure,rank,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,fieldEndRound});
+  window.PokeBattleStatus=Object.freeze({create,ensure,rank,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound});
 })();

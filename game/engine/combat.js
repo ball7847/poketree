@@ -19,6 +19,7 @@
   }
   function actionPlan(exp,u){
     if(u.charge)return u.charge;
+    const repeat=u.battleStatus?.volatile?.repeat;if(repeat)return {moveId:repeat.moveId,move:window.POKE_MOVES[repeat.moveId]};
     const [quick,strong]=exp.roundMoves.get(u)||[];
     const id=exp.round===1&&quick?quick:u.pp>=100?strong:null;
     const move=window.POKE_MOVES[id];
@@ -57,6 +58,7 @@
     exp.hazards=new Map();
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
+    for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){const w=window.POKE_ABILITIES?.[id]?.startWeather;if(w)exp.weather={...w};}
     beginRound(exp);
   }
   function faint(exp,u){
@@ -124,7 +126,7 @@
     }
     exp.formPlanChanged=false;exp.orderWeather=exp.weather?.kind;
     for(const u of pending){
-      if(u.charge)continue;
+      if(u.charge||u.battleStatus?.volatile?.repeat)continue;
       const initial=exp.plans.get(u);
       if(initial&&initial.move.usage!=="quick"&&u.pp<100){
         exp.plans.set(u,null);changed=true;
@@ -150,7 +152,7 @@
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
       const plan=exp.plans.get(unit);
-      if(plan&&(unit.charge||plan.move.usage==="quick"||unit.pp>=100)){
+      if(plan&&(unit.charge||unit.battleStatus?.volatile?.repeat||plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
         const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather)});
         if(withTarget)M.execute(exp,unit,{...withTarget,move:plan.move},u=>handleFaint(exp,u));
@@ -180,6 +182,14 @@
       if(effect.unit.hp===0)handleFaint(exp,effect.unit);
     }
     M.endRoundHazards(exp,u=>handleFaint(exp,u));
+    for(const member of [...exp.party,...exp.enemies]){
+      const v=S.ensure(member).volatile;delete v.removedType;delete v.flinch;
+      if(!alive(member))continue;
+      for(const id of Pokemon.activeAbilities(member)){
+        const a=window.POKE_ABILITIES?.[id],r=a?.residual;
+        if(r&&r.weather===exp.weather?.kind){const amount=Math.min(member.hp,Math.floor(member.maxHp/r.denominator));member.hp-=amount;record(exp,member.name+" · "+a.name+" "+amount+" 피해");if(!alive(member)){handleFaint(exp,member);break;}}
+      }
+    }
     for(const key of ["weather","terrain"]){
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}
     }

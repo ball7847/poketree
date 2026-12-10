@@ -6,7 +6,12 @@
    "SM010201","SM120201","SM040201","SM050201","QM040302","SM050101","SM120202"];
  const levels=[1,5,10,15,20,25,30,35,40,50,60,70,80,90,100];
  const shared=Object.freeze(ids.map((id,index)=>Object.freeze([id,levels[index]])));
+ const fireIds=["QM010102","SM100201","QM010302","SM160201","SM060101","SM010201","SM100202","QM160301","SM030201","SM030301","SM100203","SM050101","SM160101","SM100101","SM120202"];
+ const fireShared=Object.freeze(fireIds.map((id,index)=>Object.freeze([id,levels[index]])));
  window.POKE_GAME_LEARNSETS=Object.freeze({
+   charmander:{normal:{level:fireShared}},
+   charmeleon:{normal:{level:fireShared,previous:["charmander","normal"]}},
+   charizard:{normal:{level:fireShared,previous:["charmeleon","normal"]},"mega-x":{baseForm:"normal"},"mega-y":{baseForm:"normal"},gmax:{baseForm:"normal",formOnly:[["SM100204",1],["SM030202",1],["SM160202",1]]}},
    bulbasaur:{normal:{level:shared}},
    ivysaur:{normal:{level:shared,previous:["bulbasaur","normal"]}},
    venusaur:{normal:{level:shared,previous:["ivysaur","normal"]},mega:{baseForm:"normal"},

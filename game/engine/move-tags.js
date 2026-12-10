@@ -3,7 +3,7 @@
 (()=>{
  "use strict";
  const targets=Object.freeze({"광역-전체":"others","광역-아군":"allies","광역-상대":"enemies","단일-아군1체":"otherAlly","단일-적1체":"enemy","단일-적2체":"twoEnemies","자신":"self","필드":"field"});
- const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판"]);
+ const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판","풀죽음","연속행동","혼란","반동"]);
  const stats=["attack","defense","spAttack","spDefense","speed","accuracy","evasion"];
  const fail=message=>{throw Error("기술 태그 오류: "+message);};
  const has=(move,tag)=>Array.isArray(move?.tags)&&move.tags.includes(tag);
@@ -39,6 +39,7 @@
    if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
    if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
    if(raw.hitRank&&(!damage||!h("랭크다운")||!chance(raw.hitRank.chance)))fail("공격 후 랭크다운");
+   if(raw.enemyRank&&(!damage||!h("랭크다운")))fail("진영 랭크다운");
    if(raw.allyRank&&(!damage||!h("랭크업")))fail("진영 랭크업");
    if(h("회복")!==!!raw.healByWeather||raw.healByWeather&&(!raw.healByWeather.default||
      Object.entries(raw.healByWeather).some(([key,ratio])=>!["default",...weathers].includes(key)||
@@ -63,7 +64,7 @@
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
    const primary=["랭크업","랭크다운","상태이상","회복","날씨"].filter(h);
    if(!damage&&(primary.length!==1||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
-   if(damage&&((rank&&!raw.hitRank&&!raw.allyRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
+   if(damage&&((rank&&!raw.hitRank&&!raw.allyRank&&!raw.enemyRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
    if((targetTags[0]==="필드")!==h("날씨"))fail("필드/날씨 대상");
    validateEffects(raw,h,damage);
    const damageType=damage?(raw.damageType??raw.category):undefined;
@@ -90,7 +91,7 @@
    }else if(Object.hasOwn(raw,"critical"))fail("급소 태그 누락");
    if(!rank&&(Object.hasOwn(raw,"rank")||Object.hasOwn(raw,"conditions")))fail("랭크 태그 누락");
    const {rank:rankMap,conditions,hits:hitSpec,critical:critSpec,...fields}=raw;
-   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":"damage"):(rank?"rank":h("회복")?"heal":h("날씨")?"weather":"status")};
+   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":h("반동")?"recoil":"damage"):(rank?"rank":h("회복")?"heal":h("날씨")?"weather":"status")};
    if(damage)result.damageType=damageType;
    if(fixedDamage)result.fixedDamage=fixedDamage;
    if(h("연속")){
@@ -104,6 +105,7 @@
    }
    if(damage&&raw.hitRank)result.hitRank={chance:raw.hitRank.chance,ranks:rankList(raw.hitRank.rank,-1)};
    if(damage&&raw.allyRank)result.allyRank=rankList(raw.allyRank,1);
+   if(damage&&raw.enemyRank)result.enemyRank=rankList(raw.enemyRank,-1);
    if(raw.hazard)result.hazard={...raw.hazard,damage:fixedSpec(raw.hazard.damage)};
    if(rank&&!damage){
      const sign=h("랭크업")?1:-1;
