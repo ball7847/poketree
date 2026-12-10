@@ -115,6 +115,12 @@
      const primary=options.find(a=>!a.hidden),hidden=options.find(a=>a.hidden);
      unit.abilitySlots=[primary.id,...(unlocked&&hidden?[hidden.id]:[])];
    }
+   if(unit.species==="eevee"&&newSpecies!=="eevee"&&(window.POKE_FAMILIES.eevee?.itemEvolutions?.eevee||[]).some(r=>r.to===newSpecies)){
+     const options=G.db.species[newSpecies].forms.normal.abilities;
+     const unlocked=(unit.abilitySlots||[]).includes("normalize");
+     const primary=options.find(a=>!a.hidden),hidden=options.find(a=>a.hidden);
+     unit.abilitySlots=[primary.id,...(unlocked&&hidden?[hidden.id]:[])];
+   }
    unit.species=newSpecies;unit.form=newForm;unit.name=G.Pokemon.named(unit);
    const updated=G.tools?.modifiedStats(unit,G.Pokemon.stats(unit))||G.Pokemon.stats(unit);Object.assign(unit,updated);
    unit.maxHp=updated.hp;unit.hp=Math.max(0,Math.min(updated.hp,oldHp+updated.hp-oldMax));
