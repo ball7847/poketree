@@ -31,14 +31,14 @@
     if(scaled>BigInt(Number.MAX_SAFE_INTEGER))throw Error("고정 피해량 범위 오류");
     return fixedAmount(Math.max(formula.minimum??0,Number(scaled)));
   }
-  function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null,onAbility}={}){
+  function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null,screens=null,onAbility}={}){
     const category=move?.category||P.attackCategory(attacker);
     const damageType=move?.damageType??category;
     if(damageType==="fixed")return {damage:fixedValue(attacker,defender,move.fixedDamage),
       category,damageType,type:move.type,stab:1,effectiveness:1,critical:false,random:null};
     if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
     if(!["physical","special"].includes(damageType))throw Error("피해 유형 오류");
-    const aKey=damageType==="physical"?"attack":"spAttack",dKey=damageType==="physical"?"defense":"spDefense";
+    const aKey=move?.attackStat??(damageType==="physical"?"attack":"spAttack"),dKey=damageType==="physical"?"defense":"spDefense";
     const aRank=rankAttack??attacker.battleStatus?.ranks?.[aKey]??0,dRank=rankDefense??defender.battleStatus?.ranks?.[dKey]??0;
     const atkRank=critical&&aRank<0?0:aRank;
     const defRank=critical&&dRank>0?0:dRank;
@@ -54,7 +54,7 @@
     // Basic attacks are always typeless: 1x effectiveness and no STAB.
     const stab=isBasicAttack?1:types.includes(type)?1.5:1;
     const eff=isBasicAttack?1:effectiveness(type,defender);
-    const power=move?.power??10;
+    const power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
     if(!Number.isSafeInteger(power)||power<=0)throw Error("위력 정보 오류");
     const levelTerm=Math.floor(2*attacker.level/5)+2;
     const base=Math.floor(Math.floor(levelTerm*power*attack/defense)/50)+2;
@@ -89,6 +89,10 @@
           onAbility?.(unit,ability.name);
         }
       }
+    }
+    if(screens&&attacker.side!==defender.side&&move?.damageType!=="fixed"){
+      const wall=screens[defender.side];
+      if(wall?.[damageType==="physical"?"reflect":"light"]>0)damage=Math.floor(damage*.5);
     }
     damage=Math.max(1,damage);
     return {damage,category,damageType,type,stab,effectiveness:eff,critical,random};

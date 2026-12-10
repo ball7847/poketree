@@ -124,7 +124,7 @@ function server(){
     exp.party[0].pp=200;
     G.combat.step(exp);
   });
-  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),33);
+  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),50);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;

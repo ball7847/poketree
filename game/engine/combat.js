@@ -55,7 +55,7 @@
     // Revived allies can enter a later encounter with the same object identity.
     // Do not inherit the previous encounter's handled-faint marker.
     for(const member of exp.party)if(alive(member))member._faintedHandled=false;
-    exp.hazards=new Map();
+    exp.hazards=new Map();exp.protection={};exp.screens={};
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
     for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){const w=window.POKE_ABILITIES?.[id]?.startWeather;if(w)exp.weather={...w};}
@@ -79,7 +79,7 @@
   }
   function clear(exp){
     for(const u of [...exp.party,...exp.enemies]){M.cancelCharge(exp,u);S.endBattle(u);}
-    exp.hazards=null;
+    exp.hazards=null;exp.protection=null;exp.screens=null;
     for(const u of exp.party)G.progression?.applyPending(u,exp);
     exp.order=[];exp.plans=null;exp.roundMoves=null;exp.tiebreak=null;exp.speeds=null;exp.turnIndex=0;exp.round=0;
   }
@@ -92,7 +92,12 @@
     const enemies=(u.side==="ally"?exp.enemies:exp.party).filter(alive);
     if(!enemies.length)return;
     const victim=enemies[Math.floor(Math.random()*enemies.length)];
-    const result=Damage.roll(u,victim,{weather:exp.weather,terrain:exp.terrain});
+    if(exp.protection&&exp.round!=null&&exp.protection[victim.side]===exp.round){
+      Pokemon.usedNormalAttack(u);
+      record(exp,victim.name+" · 다이월로 기본공격 차단");
+      return;
+    }
+    const result=Damage.roll(u,victim,{weather:exp.weather,terrain:exp.terrain,screens:exp.screens});
     Pokemon.usedNormalAttack(u);
     const actual=Math.min(victim.hp,result.damage);
     victim.hp=Math.max(0,victim.hp-result.damage);
@@ -154,7 +159,7 @@
       const plan=exp.plans.get(unit);
       if(plan&&(unit.charge||unit.battleStatus?.volatile?.repeat||plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
-        const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather)});
+        const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather,exp.terrain,unit)});
         if(withTarget)M.execute(exp,unit,{...withTarget,move:plan.move},u=>handleFaint(exp,u));
         else if(unit.charge)M.cancelCharge(exp,unit);
         else record(exp,unit.name+" · 대상 없음 · 행동 실패 (PP 유지)");
@@ -188,7 +193,16 @@
       for(const id of Pokemon.activeAbilities(member)){
         const a=window.POKE_ABILITIES?.[id],r=a?.residual;
         if(r&&r.weather===exp.weather?.kind){const amount=Math.min(member.hp,Math.floor(member.maxHp/r.denominator));member.hp-=amount;record(exp,member.name+" · "+a.name+" "+amount+" 피해");if(!alive(member)){handleFaint(exp,member);break;}}
+        const h=a?.healing;
+        if(h&&h.weather===exp.weather?.kind&&member.hp<member.maxHp){
+          const amount=Math.min(member.maxHp-member.hp,Math.max(1,Math.floor(member.maxHp/h.denominator)));
+          member.hp+=amount;record(exp,member.name+" · "+a.name+" "+amount+" 회복");
+        }
       }
+    }
+    for(const [side,walls] of Object.entries(exp.screens||{})){
+      for(const key of ["reflect","light"])if(walls[key]>0)walls[key]--;
+      if(!walls.reflect&&!walls.light)delete exp.screens[side];
     }
     for(const key of ["weather","terrain"]){
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}
