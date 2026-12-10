@@ -62,7 +62,7 @@
     const stab=isBasicAttack?1:types.includes(type)?(attackerAbilities.includes("adaptability")?2:1.5):1;
     const eff=isBasicAttack?1:move?.freezeDry?defendingTypes.reduce((v,t)=>v*(t==="water"?2:chart[type]?.[t]??1),1):effectiveness(type,defender);
     let power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
-    if(move?.knockOff&&defender.toolSlots?.some(id=>id&&window.POKE_TOOL_DATA.items[id]))power*=1.5;
+    if(move?.knockOff&&defender.toolSlots?.some((id,slot)=>id&&window.POKE_TOOL_DATA.items[id]&&!defender.battleStatus?.volatile?.knockedOffSlots?.includes(slot)))power*=1.5;
     if(attacker.battleStatus?.volatile?.helpingHandActive)power*=2;
     if(move&&type==="fire"&&attacker.battleStatus?.volatile?.flashFire)power*=1.5;
     if(move?.statusPowerMultiplier&&["burn","poison","toxic","paralysis"].includes(attacker.battleStatus?.major?.kind))
