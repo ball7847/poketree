@@ -23,7 +23,7 @@ test("fixed damage ignores immunity, stats, ranks, weather, critical and RNG",()
  assert.equal(result.damage,50);assert.equal(result.damageType,"fixed");assert.equal(result.critical,false);assert.equal(result.random,null);assert.equal(result.effectiveness,1);assert.equal(result.stab,1);
  assert.equal(D.compute(a,b,{move,random:85,critical:true,rankAttack:6,rankDefense:-6}).damage,50);
  assert.equal(W.PokeTargeting.points(a,move,b),0);
- assert.equal(Object.keys(W.POKE_MOVES).length,64);
+ assert.equal(Object.keys(W.POKE_MOVES).length,74);
 });
 test("fixed formula sources are explicit, ratio floors and minimum is opt-in",()=>{
  const {G,W}=boot(),D=W.PokeDamage,[a,b]=pair(G);

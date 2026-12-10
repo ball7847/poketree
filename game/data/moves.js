@@ -4,6 +4,16 @@
   const move=(name,type,category,power,accuracy,target,tags=[],effects={})=>
     Object.freeze({name,type,category,power,accuracy,tags:Object.freeze([target,...tags]),...effects});
   window.POKE_MOVE_DEFINITIONS=Object.freeze({
+    SM030203:move("바람일으키기","flying","special",40,100,"단일-적1체",["바람","비접촉"]),
+    QM050301:move("모래뿌리기","ground","status",null,100,"단일-적1체",["랭크다운"],{rank:{accuracy:1}}),
+    SM160203:move("회오리","dragon","special",40,100,"광역-상대",["바람","비접촉","풀죽음"],{flinch:20}),
+    SM090102:move("강철날개","steel","physical",70,100,"단일-적1체",["접촉","랭크업"],{selfHitRank:{rank:{defense:1},chance:50}}),
+    QM010307:move("분발","normal","status",null,null,"자신",["랭크업"],{rank:{attack:1,spAttack:1}}),
+    QM030301:move("순풍","flying","status",null,null,"광역-아군",["바람"],{tailwind:{duration:4,multiplier:2}}),
+    SM100205:move("열풍","fire","special",95,90,"광역-상대",["바람","비접촉","상태이상"],{secondary:{kind:"burn",chance:30}}),
+    SM010203:move("칼바람","normal","special",80,100,"광역-상대",["비접촉","급소","충전"],{charge:{},critical:{mode:"rank",bonus:1}}),
+    SM030204:move("폭풍","flying","special",110,70,"단일-적1체",["바람","비접촉","상태이상"],{secondary:{kind:"confusion",chance:30},weatherAccuracy:{rain:null,sun:50}}),
+    SM010204:move("파괴광선","normal","special",150,90,"단일-적1체",["비접촉","재충전"],{rechargeOnDamage:true}),
     QM010101:move("몸통박치기","normal","physical",40,100,"단일-적1체",["접촉"]),
     QM010107:move("전광석화","normal","physical",40,100,"단일-적1체",["접촉","선공기"],{priority:1}),
     QM010304:move("꼬리흔들기","normal","status",null,100,"광역-상대",["랭크다운"],{rank:{defense:1}}),

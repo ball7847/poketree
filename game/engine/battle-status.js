@@ -6,7 +6,10 @@
   function ensure(u){return u.battleStatus||(u.battleStatus=create());}
   function rank(u,key,delta){
     if(!stats.includes(key)||!Number.isInteger(delta))throw Error("랭크 변경 오류");
-    const s=ensure(u);s.ranks[key]=Math.max(-6,Math.min(6,s.ranks[key]+delta));
+    const s=ensure(u),abilities=window.PokePokemon?.activeAbilities(u)||[];
+    if(key==="accuracy"&&delta<0&&abilities.includes("keen-eye"))return s.ranks[key];
+    if(key==="defense"&&delta<0&&abilities.includes("big-pecks"))return s.ranks[key];
+    s.ranks[key]=Math.max(-6,Math.min(6,s.ranks[key]+delta));
     return s.ranks[key];
   }
   function stage(value){
@@ -14,8 +17,11 @@
     return rank>=0?(3+rank)/3:3/(3-rank);
   }
   function accuracy(move,attacker,defender){
-    if(move.accuracy==null||move.alwaysHitType&&window.PokePokemon.template(attacker.species,attacker.form).form.types.includes(move.alwaysHitType))return 1;
-    const a=ensure(attacker).ranks.accuracy,d=ensure(defender).ranks.evasion;
+    const P=window.PokePokemon;
+    if(P.activeAbilities(attacker).includes("no-guard")||P.activeAbilities(defender).includes("no-guard"))return 1;
+    if(move.accuracy==null||move.alwaysHitType&&P.template(attacker.species,attacker.form).form.types.includes(move.alwaysHitType))return 1;
+    const a=P.activeAbilities(attacker).includes("keen-eye")?Math.max(0,ensure(attacker).ranks.accuracy):ensure(attacker).ranks.accuracy;
+    const d=P.activeAbilities(attacker).includes("keen-eye")?Math.min(0,ensure(defender).ranks.evasion):ensure(defender).ranks.evasion;
     return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)));
   }
   function types(u){return window.PokePokemon.template(u.species,u.form).form.types.filter(t=>t!==u.battleStatus?.volatile?.removedType);}

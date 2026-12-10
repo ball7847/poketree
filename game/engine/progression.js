@@ -4,7 +4,7 @@
  const G=window.PokeTree,P=G.Pokemon,T=G.techniques,{state}=G;
  const families=Object.values(window.POKE_FAMILIES);
  const familyBySpecies=new Map();
- const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트"};
+ const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트","pidgeotite":"피죤투나이트"};
  for(const family of families){
    const lineage=new Set();
    let species=family.base;
