@@ -131,7 +131,7 @@ function server(){
     exp.party[0].pp=200;
     G.combat.step(exp);
   });
-  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),96);
+  assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),113);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: starter, Pokémon equipment, approved move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;

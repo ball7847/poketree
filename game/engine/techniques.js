@@ -96,6 +96,10 @@
    const previous=availableMoves(unit),oldHp=unit.hp,oldMax=unit.maxHp;
    // Evolution changes this family's natural ability IDs while preserving
    // whether its hidden slot was unlocked before evolution.
+   if(["pichu","pikachu","raichu"].includes(unit.species)&&["pichu","pikachu","raichu"].includes(newSpecies)&&unit.species!==newSpecies){
+     const unlocked=(unit.abilitySlots||[]).includes("lightning-rod");
+     unit.abilitySlots=["static",...(unlocked?["lightning-rod"]:[])];
+   }
    if(["caterpie","metapod","butterfree"].includes(unit.species)&&
       ["caterpie","metapod","butterfree"].includes(newSpecies)&&unit.species!==newSpecies){
      const options=G.db.species[newSpecies].forms.normal.abilities;

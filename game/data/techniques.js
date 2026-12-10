@@ -18,7 +18,13 @@
  const pidgeyShared=Object.freeze(pidgeyIds.map((id,i)=>Object.freeze([id,levels[i]])));
  const rattataIds=["QM010101","SM170101","QM010304","QM010107","QM010305","SM170102","QM010306","SM170103","SM010107","SM010108","QM170101","SM090101","SM020203","SM010109","SM010110"];
  const rattataShared=Object.freeze(rattataIds.map((id,i)=>Object.freeze([id,levels[i]])));
+
+ const pikachuIds=["QM010107","SM130201","QM130101","QM130201","QM130301","SM130202","SM090101","SM180201","QM170301","SM130203","SM180101","SM130204","SM020202","SM130205","SM130101"];
+ const pikachuShared=Object.freeze(pikachuIds.map((id,i)=>Object.freeze([id,levels[i]])));
  window.POKE_GAME_LEARNSETS=Object.freeze({
+   pichu:{normal:{level:pikachuShared}},
+   pikachu:{normal:{level:pikachuShared,previous:["pichu","normal"]},gmax:{baseForm:"normal",formOnly:[["SM130206",1],["SM010304",1],["SM180202",1]]}},
+   raichu:{normal:{level:pikachuShared,previous:["pikachu","normal"]},alola:{baseForm:"normal",formOnly:[["SM140203",1],["SM140204",1],["SM110205",1]]},"mega-x":{baseForm:"normal"},"mega-y":{baseForm:"normal"}},
    weedle:{normal:{level:weedleShared}},
    kakuna:{normal:{level:weedleShared,previous:["weedle","normal"]}},
    beedrill:{normal:{level:weedleShared,previous:["kakuna","normal"]},mega:{baseForm:"normal"}},

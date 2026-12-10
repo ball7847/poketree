@@ -19,8 +19,8 @@ function boot(raw,db=memoryIndexedDB()){
 test("approved family data keeps reference stats and registers 85 executable techniques",()=>{
  const {G,W}=boot();
  const counts=Object.keys(W.POKE_MOVES);
- assert.equal(counts.filter(id=>id.startsWith("QM")).length,27);
- assert.equal(counts.filter(id=>id.startsWith("SM")).length,69);
+ assert.equal(counts.filter(id=>id.startsWith("QM")).length,31);
+ assert.equal(counts.filter(id=>id.startsWith("SM")).length,82);
  assert.equal(G.db.species.venusaur.forms.gmax.base.hp,160);
  assert.notEqual(W.POKE_NATIONAL_CATALOG.species.venusaur.forms.gmax.base.hp,160);
  for(const [species,level] of [["bulbasaur",1],["ivysaur",100],["venusaur",100]]){

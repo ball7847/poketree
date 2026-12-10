@@ -9,8 +9,15 @@
     const s=ensure(u),abilities=window.PokePokemon?.activeAbilities(u)||[];
     if(key==="accuracy"&&delta<0&&abilities.includes("keen-eye"))return s.ranks[key];
     if(key==="defense"&&delta<0&&abilities.includes("big-pecks"))return s.ranks[key];
+    const old=s.ranks[key];
     s.ranks[key]=Math.max(-6,Math.min(6,s.ranks[key]+delta));
+    if(s.ranks[key]>old)s.volatile.rankRaisedThisRound=true;
     return s.ranks[key];
+  }
+  function contactStatic(attacker,defender,exp,roll=Math.random){
+    for(const [owner,other] of [[attacker,defender],[defender,attacker]]){
+      if(window.PokePokemon.activeAbilities(owner).includes("static")&&roll()<.3)inflict(other,"paralysis",exp);
+    }
   }
   function stage(value){
     const rank=Math.max(-6,Math.min(6,value));
@@ -123,5 +130,5 @@
     const factor=rank>=0?1+.2*rank:1/(1+.2*Math.abs(rank));
     return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?.5:1));
   }
-  window.PokeBattleStatus=Object.freeze({create,ensure,rank,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
+  window.PokeBattleStatus=Object.freeze({create,ensure,rank,contactStatic,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
 })();
