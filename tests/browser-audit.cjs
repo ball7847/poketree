@@ -165,6 +165,8 @@ async function expeditions(browser,url){
    const outcome=await page.evaluate(()=>{
      const G=PokeTree;
      G.exploration.start("windy",["starter-1"]);
+     G.state.roster.push(G.Pokemon.create({id:"audit-ally-2",species:"eevee",level:5,side:"ally"}));
+     G.change("roster");
      G.exploration.start("meadow",["audit-ally-2"]);
      G.state.regions.windy.locationId="missing";
      G.state.roster[0].bag.push("material:ore");
