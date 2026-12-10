@@ -356,6 +356,24 @@ async function unknownVersions(browser,url){
 async function actualPrevious(browser,origin,url){
  await inContext(browser,url,async open=>{
    const old=await open(origin+"/previous/game/index.html");
+   if(await old.evaluate(()=>PokeTree.saveGame.version===4)){
+     if(await old.locator("#starterOverlay").isVisible()){
+       await old.locator('[data-starter="squirtle"]').click();
+       await old.locator("#starterConfirm").click();
+       await old.waitForFunction(()=>PokeTree.starter.durable);
+     }
+     await mutate(old,4);
+     assert.equal(await writeState(old),true);
+     const before=await record(old),current=await open();
+     assert.deepEqual(await record(current),before);
+     assert.equal(await current.evaluate(()=>PokeTree.state.roster[0].species),"squirtle");
+     assert.equal(await current.evaluate(()=>PokeTree.state.materials.ore),4);
+     await mutate(current,1);
+     assert.equal(await writeState(current),true);
+     const reopened=await open();
+     assert.equal(await reopened.evaluate(()=>PokeTree.state.materials.ore),5);
+     return;
+   }
    await mutate(old,4);
    assert.equal(await writeState(old),true);
    const indexedLegacy=await old.evaluate(()=>PokeTree.saveGame.version===3&&!!PokeTree.saveGame.ready)&&await record(old);
@@ -382,7 +400,7 @@ async function actualPrevious(browser,origin,url){
    assert.equal(saved.legacyOriginal,undefined);
    assert.equal(await reopened.evaluate(()=>PokeTree.state.materials.ore),3);
  },beforeOpen);
- console.log("Chromium save: actual previous build storage does not overwrite reset v4 save PASS");
+ console.log("Chromium save: actual previous build respects the current save generation PASS");
 }
 
 module.exports=async(browser,origin,withPrevious)=>{

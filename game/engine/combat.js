@@ -49,8 +49,9 @@
   }
   function startCombat(exp){
     const loc=G.place(exp),count=choose(loc.enemyCount,x=>x.weight).value;
+    const candidates=loc.species.map(id=>G.encounterCandidate(id));
     exp.enemies=Array.from({length:count},(_,i)=>{
-      const {species,form}=choose(loc.species.map(id=>G.encounterCandidate(id)),candidate=>candidate.weight);
+      const {species,form}=choose(candidates,candidate=>candidate.weight);
       const [min,max]=loc.levelRange||G.region(exp).levelRange;
        const level=min+Math.floor(Math.random()*(max-min+1));
        return Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,form,level,side:"enemy"});

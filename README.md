@@ -29,7 +29,7 @@ npm run dev
 - [브라우저 웹게임 실행 파일](game/index.html) — 로컬에서는 HTTP 서버를 권장한다. GitHub 파일 보기 페이지는 게임 실행 페이지가 아니다.
 - [Codex 및 개발 에이전트 지침](AGENTS.md)
 - [로컬 실행 및 전체 테스트 안내](tests/README.md)
-- [개발가이드 및 구현 원칙](dev-guide/README.md)
+- [개발가이드 및 구현 원칙](dev-guide/README.md) · [실행 구조](dev-guide/architecture.md) · [콘텐츠 등록 계약](dev-guide/data-contracts.md)
 - [개발 단계·테스트 및 미확정 분리](dev-guide/implementation-plan.md)
 
 ## 기획 문서

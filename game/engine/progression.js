@@ -19,10 +19,17 @@
        throw Error("진화 조건 오류: "+species);
      species=rule.to;
    }
+   const levelLineage=new Set(lineage);
    for(const [source,rules] of Object.entries(family.itemEvolutions||{})){
      if(!lineage.has(source))throw Error("아이템 진화 출발점 오류: "+source);
+     const items=new Set();
      for(const rule of rules){
-       if(!G.db.species[rule.to]?.forms?.[rule.form||"normal"]||!Object.hasOwn(consumableNames,rule.item))throw Error("아이템 진화 데이터 오류");
+       const owner=familyBySpecies.get(rule.to),form=rule.form??"normal";
+       if(!G.db.species[rule.to]?.forms?.[form]||!Object.hasOwn(consumableNames,rule.item)||
+          items.has(rule.item)||rule.to===source||levelLineage.has(rule.to)||
+          owner&&owner!==family)
+         throw Error("아이템 진화 데이터 오류: "+source+"/"+rule.item);
+       items.add(rule.item);
        familyBySpecies.set(rule.to,family);lineage.add(rule.to);
      }
    }
