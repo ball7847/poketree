@@ -27,7 +27,7 @@
 - 현재 기술 96개 = QM27 + SM69 (기존85 + 신규11). Node **249/249** 성공, Chromium UI/전투·이전 버전 저장·다중 탭·오프라인 회귀 통과. 8개 Pages 경로 HTTP200+해시 일치.
 
 ## 다음 단계
-- **다음에 어떤 계열을 구현할지는 아직 사용자가 지정하지 않았다.** 전국도감 순차 진행을 가정한다면 다음 후보는 **피카츄 계열이 아니라** 번호 0019 꼬렛 계열이지만, **이미 꼬렛·레트라 구현됨**. 다음 미구현 번호를 정하려면 실제 데이터/계열 구현 상태를 검색하고 사용자 선택을 먼저 받을 것. 포켓몬 선정이나 범위 확정 없이 신규 게임 코드 작업 시작 금지.
+- **다음에 어떤 계열을 구현할지는 아직 사용자가 지정하지 않았다.** 전국도감 순차 진행을 가정한다면 다음 후보는 **피카츄 계열이 아니라** 번호 0019 꼬렛 계열이지만, **이미 꼬렛·레트라 구현됨**. 0019 꼬렛·0020 레트라도 이미 구현되어 있으므로 도감 순차 진행 시 **0021 깨비참 계열**이 후보다. 다만 실제 구현 여부와 원작 자료를 재확인하고 사용자 선택을 먼저 받을 것. 포켓몬 선정이나 범위 확정 없이 신규 게임 코드 작업 시작 금지.
 - 이미 등록된 폼이나 기술을 새로 만들지 않도록 항상 먼저 최신 GitHub와 `tests/*family*.test.cjs` 감사.
 - 신규 개발은 브랜치→승인 계획대로 수정→Node/Chromium CI→PR 병합→최신 main Actions/Pages 배포 SHA 검사→`handoff.md`·`design-summary.md` 갱신→문서 PR 병합→최종 SHA 검증 순으로 진행.
 - 기능 코드 경로: `game/data/{species,moves,techniques}.js`; `game/engine/{move-tags,move-effects,combat,battle-status,damage,techniques,progression,pokemon,save}.js`; 검증 `tests/weedle-family.test.cjs`, `tests/caterpie-family.test.cjs`, `tests/browser-*.cjs`; 사용자 가이드 `dev-guide/design-summary.md`.
