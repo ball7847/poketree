@@ -132,3 +132,43 @@ test("Pixilate and Normalize transform only eligible non-Max attack types",()=>{
  assert.equal(b.type,"normal");assert.equal(b.power,96);
  assert.equal(M.resolve(W.POKE_MOVES.SM010101,null,null,normal).power,130);
 });
+
+test("Knock Off disables a held tool during combat and restores the owned tool at battle end",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus,{a,b,exp}=battle(W,"leafeon","vaporeon");
+ b.toolSlots[0]="guard-charm";G.tools.recalculate(b);b.hp=b.maxHp=100000;
+ const old=Math.random;try{
+  Math.random=()=>.5;
+  const result=W.PokeMoveEffects.execute(exp,a,{moveId:"SM170106",move:W.POKE_MOVES.SM170106,targetId:b.id},()=>{});
+  assert.equal(result.failed,false);assert.equal(b.toolSlots[0],null);
+  assert.equal(S.ensure(b).volatile.knockedOffTools[0].id,"guard-charm");
+  S.endBattle(b);assert.equal(b.toolSlots[0],"guard-charm");
+ }finally{Math.random=old;}
+});
+test("Water Absorb and Volt Absorb cancel attacks, while Flash Fire preserves a 1.5x fire boost",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const a=G.Pokemon.create({id:"user",species:"jolteon",level:70,side:"ally"});
+ for(const [species,id] of [["vaporeon","SM110206"],["jolteon","SM130204"]]){
+  const b=G.Pokemon.create({id:"foe",species,level:70,side:"enemy"});
+  b.hp=Math.floor(b.maxHp/2);a.pp=100;
+  const exp={id:"windy",round:2,party:[a],enemies:[b],logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+  const result=W.PokeMoveEffects.execute(exp,a,{moveId:id,move:W.POKE_MOVES[id],targetId:b.id},()=>{});
+  assert.equal(result.failed,false);assert.ok(b.hp>Math.floor(b.maxHp/2),species);
+ }
+ const fire=G.Pokemon.create({id:"fire",species:"flareon",level:50,side:"enemy"});
+ const exp={id:"windy",round:2,party:[a],enemies:[fire],logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+ a.pp=100;
+ const result=W.PokeMoveEffects.execute(exp,a,{moveId:"SM100206",move:W.POKE_MOVES.SM100206,targetId:fire.id},()=>{});
+ assert.equal(result.failed,false);assert.equal(S.ensure(fire).volatile.flashFire,true);
+});
+test("Cute Charm contact checks genders, Quick Feet boosts statused Speed, and Leaf Guard blocks status in sun",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const cute=G.Pokemon.create({id:"cute",species:"sylveon",gender:"female",level:60,side:"enemy"});
+ const a=G.Pokemon.create({id:"a",species:"leafeon",gender:"male",level:60});
+ S.contactStatic(a,cute,{},()=>0);
+ assert.equal(S.ensure(a).volatile.infatuatedBy,cute.id);
+ const fast=G.Pokemon.create({id:"fast",species:"jolteon",level:60,abilitySlots:["volt-absorb","quick-feet"]});
+ const baseline=S.speed(fast);S.ensure(fast).major={kind:"paralysis",counter:0};
+ assert.equal(S.speed(fast),Math.floor(baseline*1.5));
+ const guard=G.Pokemon.create({id:"g",species:"leafeon",level:60,abilitySlots:["leaf-guard"]});
+ assert.equal(S.inflict(guard,"burn",{weather:{kind:"sun"}}),false);
+});
