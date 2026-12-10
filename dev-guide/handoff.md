@@ -1,6 +1,8 @@
 # 2026-12-10 중간점검 · 콘텐츠 계약과 개발 진입점
 
 - 기반 main `0d3788199ebdd60135f6cbefc7e7d063a563788c`. 피카츄까지 승인 실행 기술 113개, 원작 937기술, 전국도감 1,025종과 저장 v4 계약을 유지한다.
+- [PR #25](https://github.com/ball7847/poketree/pull/25) 병합 `b1c205ef323e414499ebdcca342a5bf69bc13725`. [전체 PR CI](https://github.com/ball7847/poketree/actions/runs/48510856616)와 [기능 정식 배포](https://github.com/ball7847/poketree/actions/runs/48511105335) 성공. Node 266개 통과, 실패·스킵 0, Chromium UI·저장·오프라인 및 이전 빌드 검증 통과. 로컬에서 직전 v4의 IndexedDB 레코드 유지와 재저장도 확인했다.
+- 기능 배포는 공개 경로 8개 HTTP 200 및 `deploy-revision.txt`의 기능 병합 SHA 일치까지 검증됐다. 이 배포 기록 추가는 문서 전용이다.
 - 다음 세션은 [AGENTS.md](../AGENTS.md), [아키텍처 지도](architecture.md), [콘텐츠 계약](data-contracts.md)를 읽고 `npm run check:content`로 시작한다.
 - 다음 콘텐츠는 사용자 승인 후 이브이 계열부터 검토한다. 미승인 아이템·알·보스, 큰 수 표현, 마지막 행동 종료와 라운드 잔여 효과의 새 판정은 별도 결정 대상이다.
 
