@@ -3,7 +3,7 @@ function boot(fixture=true){
   const ctx={window:{},performance:{now:()=>0},Date,console,Set,Map,Math};
   const cx=vm.createContext(ctx);
   for(const p of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
-    vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});
+    {vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});if(p==="engine/core.js")require("./fixtures/legacy-party.cjs")(cx.window.PokeTree);}
     if(fixture&&p==="data/moves.js")require("./fixtures/retired-moves.cjs")(cx);
     if(fixture&&p==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(cx);
   }
@@ -317,15 +317,14 @@ test("only the approved family registry ships; aliases and starter loadouts stay
  assert.equal(G.techniques.executable("QM010104"),false);
  assert.equal(G.techniques.executable("SM010101"),false);
 });
-test("v1/v2 saves drop retired equipment and custom IDs, retain raw learning and progression",()=>{
+test("v1/v2 old snapshots cannot bypass the approved v4 one-time reset",()=>{
  for(const version of [1,2]){
- const {G}=boot(false),raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));raw.version=version;
- raw.roster[0].learnedMoves.push("giga-drain","M010104","QM010104");
- raw.roster[0].moves=version===1?["M010104","M010101"]:["QM010104","SM010101"];
- raw.roster[0].nickname="keep";
- assert.equal(G.saveGame.restore(raw),true);
- const a=G.state.roster[0];assert.equal(a.moves.length,0);assert.equal(a.nickname,"keep");assert.ok(a.learnedMoves.includes("giga-drain"));assert.ok(!a.learnedMoves.some(id=>/^(M|QM|SM)\d{6}$/.test(id)));
- assert.equal(G.saveGame.snapshot().version,3);
+  const {G}=boot(false),raw=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
+  raw.version=version;raw.roster[0].nickname="keep";
+  const original=G.state.roster[0];
+  assert.equal(G.saveGame.restore(raw),false);
+  assert.equal(G.state.roster[0],original);
+  assert.equal(G.saveGame.snapshot().version,4);
  }
 });
 test("empty registry: both sides use basic attacks, even with PP above 100",()=>{

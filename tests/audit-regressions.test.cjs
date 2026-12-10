@@ -8,7 +8,7 @@ const root=path.join(__dirname,"../game");
 const scripts=[...fs.readFileSync(path.join(root,"index.html"),"utf8").matchAll(/src="\.\/((?:data|engine)[^"]*\.js)"/g)];
 const key="poketree-save-v1";
 const memoryIndexedDB=require("./fixtures/memory-indexed-db.cjs");
-function boot(original=null,indexedDB=memoryIndexedDB()){
+function boot(original=null,indexedDB=memoryIndexedDB(),testParty=true){
  const values=new Map(),events=new Map();
  let roll=.99;
  if(original!==null)values.set(key,original);
@@ -16,7 +16,7 @@ function boot(original=null,indexedDB=memoryIndexedDB()){
  const math=Object.create(Math);math.random=()=>roll;
  const W={localStorage:storage,indexedDB,addEventListener:(type,fn)=>events.set(type,fn)};
  const ctx=vm.createContext({window:W,performance:{now:()=>0},Math:math,console});
- for(const [,file] of scripts)vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),ctx,{filename:file});
+ for(const [,file] of scripts){vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),ctx,{filename:file});if(testParty&&file==="engine/core.js")require("./fixtures/legacy-party.cjs")(ctx.window.PokeTree);}
  return {W,G:W.PokeTree,storage,events,indexedDB,roll:value=>{roll=value;},writes:indexedDB.writes};
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
@@ -28,10 +28,10 @@ function combat(G,ids=["partner1"]){
  return {exp,enemy,ally:exp.party[0]};
 }
 
-test("restore rejects damaged roster and queue, protects original, and remains atomic if preparation throws",async()=>{
+test("v4 restore rejects corrupt current-generation snapshots atomically",async()=>{
  const raw=plain(boot().G.saveGame.snapshot());
- raw.roster[0].nickname="손상 저장";
- raw.unlockedRegions.push("apple");
+ raw.roster[0].nickname="손상 저장";raw.unlockedRegions.push("apple");
+ const {G,indexedDB}=boot();assert.equal(await G.saveGame.ready,true);
  for(const corrupt of [
    data=>{data.toolQueue=[null];},
    data=>{data.toolQueue=[{id:"missing"}];},
@@ -39,56 +39,38 @@ test("restore rejects damaged roster and queue, protects original, and remains a
    data=>{data.roster[1].level=0;}
  ]){
    const data=plain(raw);corrupt(data);
-   const original=JSON.stringify(data);
-   const {G,storage,events,indexedDB}=boot(original);
-   const previous=G.state.roster[0];
-   assert.equal(await G.saveGame.ready,false);
-   assert.equal(G.state.roster[0],previous);
+   const original=G.state.roster[0];
+   assert.equal(G.saveGame.restore(data),false);
+   assert.equal(G.state.roster[0],original);
    assert.deepEqual(plain(G.state.unlockedRegions),["windy","meadow"]);
-   G.techniques.discover("ore");events.get("pagehide")();
-   assert.equal(await G.saveGame.save(),false);
-   assert.equal(storage.getItem(key),original);
-   assert.equal(indexedDB.record(key),undefined);
  }
- const original=JSON.stringify(raw);
- const failed=boot(original);
- const previous=failed.G.state.roster[0];
- failed.G.tools.prepareRestore=()=>{throw Error("preparation failed");};
- assert.equal(await failed.G.saveGame.ready,false);
- assert.equal(failed.G.state.roster[0],previous);
- assert.equal(failed.storage.getItem(key),original);
- const {G,indexedDB}=boot(original);
- assert.equal(await G.saveGame.ready,true);
+ const orig=G.tools.prepareRestore;
+ G.tools.prepareRestore=()=>{throw Error("preparation failed");};
+ assert.equal(G.saveGame.restore(raw),false);
+ G.tools.prepareRestore=orig;
+ assert.equal(G.saveGame.restore(raw),true);
  assert.equal(G.state.roster[0].nickname,"손상 저장");
- assert.ok(G.regions.isUnlocked("apple"));
+ assert.equal(G.regions.isUnlocked("apple"),true);
  G.techniques.discover("ore");
  assert.equal(await G.saveGame.save(),true);
  assert.equal(indexedDB.record(key).payload.materials.ore,1);
- assert.equal(indexedDB.record(key).legacyOriginal,original);
+ assert.equal(indexedDB.record(key).legacyOriginal,undefined);
 });
-
-for(const version of [1,2,3])test("loads and preserves version "+version+" progression through storage",async()=>{
+for(const version of [1,2,3])test("legacy localStorage version "+version+" is reset once, not reimported",async()=>{
  const raw=plain(boot().G.saveGame.snapshot());
- raw.version=version;raw.roster[0].experience=3;
- raw.roster[0].learnedMoves=["giga-drain","QM010104"];raw.roster[0].moves=["QM010104"];
- raw.materialDex=["ore"];raw.materials.ore=7;raw.toolInventory["training-band"]=1;
- raw.unlockedRegions.push("apple");
+ raw.version=version;raw.roster[0].nickname="old-save";
+ raw.materialDex=["ore"];raw.materials.ore=7;raw.unlockedRegions.push("apple");
  const original=JSON.stringify(raw);
- const {G,storage,indexedDB}=boot(original);
+ const {G,storage,indexedDB}=boot(original,memoryIndexedDB(),false);
  assert.equal(await G.saveGame.ready,true);
- const unit=G.state.roster[0];
- assert.equal(unit.experience,3);
- assert.ok(unit.learnedMoves.includes("giga-drain"));
- assert.ok(!unit.learnedMoves.includes("QM010104"));
- assert.equal(unit.moves.length,0);
- assert.equal(G.state.materials.ore,7);
- assert.equal(G.tools.owned("training-band"),1);
- assert.ok(G.regions.isUnlocked("apple"));
- assert.equal(indexedDB.record(key).payload.version,3);
- assert.equal(indexedDB.record(key).legacyOriginal,original);
+ assert.equal(G.state.starterChosen,false);
+ assert.equal(G.state.roster.length,0);
+ assert.equal(G.state.materials.ore??0,0);
+ assert.equal(G.regions.isUnlocked("apple"),false);
+ assert.equal(indexedDB.record(key).payload.version,4);
+ assert.equal(indexedDB.record(key).legacyOriginal,undefined);
  assert.equal(storage.getItem(key),original);
 });
-
 test("303 seconds preserve independent backlog, and batch save combines rewards and region unlocks",async()=>{
  const h=boot(),{G,indexedDB}=h;
  assert.equal(await G.saveGame.ready,true);

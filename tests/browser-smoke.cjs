@@ -24,14 +24,21 @@ function server(){
   assert.deepEqual(errors,[],"Initial boot must not throw");
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_SPECIES).length),1025);
   assert.equal(await page.evaluate(()=>window.PokeTree.Pokemon.validateSpecies().length),0);
-  // Use a separate native storage context so the unchanged demo tests start clean.
+  // Explicitly complete the new-game starter gate before exercising the game.
+  await page.locator('[data-starter="bulbasaur"]').click();
+  await page.locator("#starterConfirm").click();
+  await page.waitForFunction(()=>PokeTree.state.starterChosen&&PokeTree.saveGame.phase==="saved");
+  assert.equal(await page.evaluate(()=>PokeTree.state.roster.length),1);
+  // A second browser context gets its own approved starter, not the old demo party.
   const family=await browser.newPage();
   family.on("pageerror",error=>errors.push(error.message));
   await family.goto(page.url(),{waitUntil:"load"});
+  await family.locator('[data-starter="bulbasaur"]').click();
+  await family.locator("#starterConfirm").click();
   await family.evaluate(async()=>{
     const G=window.PokeTree;
     await G.saveGame.ready;
-    G.state.roster[0]=G.Pokemon.create({id:"partner1",species:"bulbasaur",level:32});
+    G.state.roster[0]=G.Pokemon.create({id:"starter-1",species:"bulbasaur",level:32});
     G.state.consumables["max-soup"]=1;
     G.change("roster");
   });
@@ -94,13 +101,13 @@ function server(){
   assert.equal(equipped,"training-band");
   await page.waitForFunction(()=>!document.getElementById("warehouseDialog").open);
   assert.equal(await page.locator("#pokemonDetailDialog").evaluate(x=>x.open),true);
-  // Real UI: both slots are empty and no retired skills can be selected.
+  // Real UI: approved starter has one equipped quick slot; no retired skills are usable.
   const slots=page.locator("#pokemonMoveSlots select");
   assert.equal(await slots.count(),2);
-  for(let i=0;i<2;i++){
-    assert.equal(await slots.nth(i).inputValue(),"");
-    assert.equal(await slots.nth(i).locator("option").count(),1);
-  }
+  assert.equal(await slots.nth(0).inputValue(),"QM010101");
+  assert.equal(await slots.nth(1).inputValue(),"");
+  assert.ok(await slots.nth(0).locator("option").count()>=2);
+  assert.equal(await slots.nth(1).locator("option").count(),1);
   await page.locator("#pokemonDetailDialog [data-close-dialog]").first().click();
   // Workshop > queue > cancellation confirmation > full material refund.
   await page.locator("#nav-village").click();
@@ -118,7 +125,7 @@ function server(){
   // Real browser combat: basic attacks with empty executable registry.
   await page.evaluate(()=>{
     const G=window.PokeTree;
-    G.exploration.start("windy",["partner1"]);
+    G.exploration.start("windy",["starter-1"]);
     const exp=G.state.regions.windy;
     G.combat.start(exp);
     exp.party[0].pp=200;
@@ -126,7 +133,7 @@ function server(){
   });
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),50);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
-  console.log("Chromium smoke: inventory, Pokémon equipment, empty move slots and combat PASS");
+  console.log("Chromium smoke: starter, Pokémon equipment, approved move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;
   await require("./browser-audit.cjs")(browser,origin+"/game/index.html");
   await require("./browser-save.cjs")(browser,origin,Boolean(previous));

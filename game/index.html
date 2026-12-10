@@ -27,6 +27,7 @@
   <script src="./engine/regions.js" defer></script>
   <script src="./engine/tools.js" defer></script>
   <script src="./engine/save.js" defer></script>
+  <script src="./engine/starter.js" defer></script>
   <script src="./engine/battle-experience.js" defer></script>
   <script src="./engine/targeting.js" defer></script>
   <script src="./engine/move-effects.js" defer></script>
@@ -41,6 +42,7 @@
   <script src="./ui/warehouse.js" defer></script>
   <script src="./ui/exploration-list.js" defer></script>
   <script src="./ui/exploration-detail.js" defer></script>
+  <script src="./ui/starter.js" defer></script>
   <script src="./game.js" defer></script>
 </head>
 <body>
@@ -213,5 +215,19 @@
       </section>
     </div>
   </dialog>
+  <section id="starterOverlay" class="starter-overlay" aria-labelledby="starterHeading" hidden>
+    <div class="starter-panel">
+      <h1 id="starterHeading">함께 모험할 포켓몬을 선택하세요</h1>
+      <p class="starter-hint">선택을 확정하면 변경할 수 없습니다.</p>
+      <div class="starter-cards" role="group" aria-label="스타팅 포켓몬 선택">
+        <button type="button" class="starter-card" data-starter="bulbasaur" aria-pressed="false"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt=""><strong>이상해씨</strong><small>풀 / 독</small></button>
+        <button type="button" class="starter-card" data-starter="charmander" aria-pressed="false"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png" alt=""><strong>파이리</strong><small>불꽃</small></button>
+        <button type="button" class="starter-card" data-starter="squirtle" aria-pressed="false"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png" alt=""><strong>꼬부기</strong><small>물</small></button>
+      </div>
+      <div class="starter-info" aria-live="polite"><h2 id="starterName">포켓몬을 선택하세요</h2><p>타입: <span id="starterType">—</span></p><p>특성: <span id="starterAbility">—</span></p></div>
+      <p id="starterMessage" role="status">세 마리 중 한 마리를 선택한 뒤 확정하세요.</p>
+      <button id="starterConfirm" type="button" class="primary" disabled>이 포켓몬으로 시작</button>
+    </div>
+  </section>
 </body>
 </html>
