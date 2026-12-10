@@ -17,20 +17,27 @@
   function contactStatic(attacker,defender,exp,roll=Math.random){
     for(const [owner,other] of [[attacker,defender],[defender,attacker]]){
       if(window.PokePokemon.activeAbilities(owner).includes("static")&&roll()<.3)inflict(other,"paralysis",exp);
+      if(window.PokePokemon.activeAbilities(owner).includes("cute-charm")&&roll()<.3)infatuate(other,owner);
     }
   }
   function stage(value){
     const rank=Math.max(-6,Math.min(6,value));
     return rank>=0?(3+rank)/3:3/(3-rank);
   }
-  function accuracy(move,attacker,defender){
+  function infatuate(target,source){
+    if(!target||!source||target.hp<=0||source.hp<=0||target.gender==="genderless"||source.gender==="genderless"||target.gender===source.gender)return false;
+    const v=ensure(target).volatile;if(v.infatuatedBy)return false;
+    v.infatuatedBy=source.id;return true;
+  }
+  function accuracy(move,attacker,defender,weather){
     const P=window.PokePokemon;
     if(P.activeAbilities(attacker).includes("no-guard")||P.activeAbilities(defender).includes("no-guard"))return 1;
     if(move.accuracy==null||move.alwaysHitType&&P.template(attacker.species,attacker.form).form.types.includes(move.alwaysHitType))return 1;
     const a=P.activeAbilities(attacker).includes("keen-eye")?Math.max(0,ensure(attacker).ranks.accuracy):ensure(attacker).ranks.accuracy;
     const d=P.activeAbilities(attacker).includes("keen-eye")?Math.min(0,ensure(defender).ranks.evasion):ensure(defender).ranks.evasion;
     const multiplier=P.activeAbilities(attacker).includes("compound-eyes")?1.3:1;
-    return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)*multiplier));
+    const snow=weather?.kind==="snow"&&P.activeAbilities(defender).includes("snow-cloak")?.8:1;
+    return Math.max(0,Math.min(1,move.accuracy/100*stage(a-d)*multiplier*snow));
   }
   function types(u){return window.PokePokemon.template(u.species,u.form).form.types.filter(t=>t!==u.battleStatus?.volatile?.removedType);}
   function grounded(u){
@@ -50,17 +57,21 @@
       return true;
     }
     if(status.major)return false;
+    if(field.weather?.kind==="sun"&&window.PokePokemon.activeAbilities(u).includes("leaf-guard"))return false;
     const activeTypes=types(u);
     if((kind==="burn"&&activeTypes.includes("fire"))||
        (kind==="paralysis"&&activeTypes.includes("electric"))||
        ((kind==="poison"||kind==="toxic")&&(activeTypes.includes("steel")||activeTypes.includes("poison")))||
        (kind==="freeze"&&activeTypes.includes("ice")))return false;
     status.major={kind,counter:0};
+    if(field.party&&["burn","poison","toxic","paralysis"].includes(kind)&&window.PokePokemon.activeAbilities(u).includes("synchronize")&&!field._sync){
+      const origin=field.source;if(origin&&origin!==u)inflict(origin,kind,{...field,_sync:true});
+    }
     return true;
   }
-  function beforeAction(u,roll=Math.random){
+  function beforeAction(u,roll=Math.random,exp){
     const s=ensure(u),m=s.major;
-    if(s.volatile.flinch){delete s.volatile.flinch;return "풀죽어서 행동하지 못했습니다.";}
+    if(s.volatile.flinch){delete s.volatile.flinch;if(!window.PokePokemon.activeAbilities(u).includes("inner-focus"))return "풀죽어서 행동하지 못했습니다.";}
     if(m?.kind==="sleep"){
       m.counter++;
       if(m.counter===1||(m.counter===2&&roll()>=1/3))return "잠들어 행동하지 못했습니다.";
@@ -77,7 +88,17 @@
       s.confusion--;
       if(roll()<1/3)return "confusion";
     }
+    if(s.volatile.infatuatedBy){
+      const source=[...(exp?.party||[]),...(exp?.enemies||[])].find(x=>x.id===s.volatile.infatuatedBy&&x.hp>0);
+      if(!source)delete s.volatile.infatuatedBy;
+      else if(roll()<.5)return "헤롱헤롱해서 행동하지 못했습니다.";
+    }
     return null;
+  }
+  function afterPersonalTurn(u,exp){
+    const v=ensure(u).volatile;
+    if(v.yawnPending){delete v.yawnPending;return inflict(u,"sleep",exp);}
+    return false;
   }
   function afterAction(u){
     const m=ensure(u).major;if(!m)return 0;
@@ -86,10 +107,12 @@
     const ratio=m.kind==="burn"?1/16:m.kind==="poison"?1/8:Math.min(15,m.counter)/16;
     return Math.min(u.hp,window.PokeDamage.fixedAmount(Math.max(1,Math.floor(u.maxHp*ratio))));
   }
-  function cureAtRoundEnd(u,roll=Math.random){
+  function cureAtRoundEnd(u,roll=Math.random,exp){
     const status=ensure(u);
-    if(!status.major||u.hp<=0||!window.PokePokemon.activeAbilities(u).includes("shed-skin"))return false;
-    if(roll()>=.3)return false;
+    const ids=window.PokePokemon.activeAbilities(u);
+    if(!status.major||u.hp<=0)return false;
+    const hydration=ids.includes("hydration")&&exp?.weather?.kind==="rain";
+    if(!hydration&&(!ids.includes("shed-skin")||roll()>=.3))return false;
     status.major=null;
     return true;
   }
@@ -128,7 +151,8 @@
   function speed(u){
     const s=ensure(u),rank=s.ranks.speed;
     const factor=rank>=0?1+.2*rank:1/(1+.2*Math.abs(rank));
-    return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?.5:1));
+    const abilities=window.PokePokemon.activeAbilities(u);
+    return Math.floor(u.speed*factor*(s.major?.kind==="paralysis"?(abilities.includes("quick-feet")?1:.5):abilities.includes("quick-feet")&&s.major?1.5:1));
   }
-  window.PokeBattleStatus=Object.freeze({create,ensure,rank,contactStatic,accuracy,inflict,beforeAction,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
+  window.PokeBattleStatus=Object.freeze({create,ensure,rank,contactStatic,infatuate,accuracy,inflict,beforeAction,afterPersonalTurn,afterAction,advanceExploration,thawFromFire,endBattle,endExpedition,speed,grounded,types,fieldEndRound,cureAtRoundEnd});
 })();
