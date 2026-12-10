@@ -115,8 +115,33 @@ function approvedWeedle(id,species){
   }]))
  }};
 }
+
+const pikachuStats={
+  pichu:{normal:[41,[20,40,15,35,35,60],"피츄",["electric"]]},
+  pikachu:{normal:[112,[35,55,40,50,50,90],"피카츄",["electric"]],
+    gmax:[112,[250,55,65,50,75,90],"거다이맥스 피카츄",["electric"]]},
+  raichu:{normal:[243,[60,90,55,90,80,110],"라이츄",["electric"]],
+    alola:[243,[60,85,50,95,85,110],"알로라 라이츄",["electric","psychic"]],
+    "mega-x":[288,[60,135,95,90,95,110],"메가라이츄X",["electric"]],
+    "mega-y":[288,[60,100,55,160,80,130],"메가라이츄Y",["electric"]]}
+};
+const pikachuAbilities=[{id:"static",hidden:false,slot:1},{id:"lightning-rod",hidden:true,slot:3}];
+function approvedPikachu(id,species){
+ const rows=pikachuStats[id];if(!rows)return species;
+ return {...species,genderRate:4,growth:"medium-fast",baseExp:rows.normal[0],
+  forms:{...species.forms,...Object.fromEntries(Object.entries(rows).map(([form,[exp,stats,name,types]])=>[form,{
+   ...species.forms[form],name,baseExp:exp,approved:true,weight:333,types,
+   base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),
+   abilities:form==="alola"?[{id:"surge-surfer",hidden:false,slot:1}]:form==="mega-x"?[{id:"electric-surge",hidden:false,slot:1}]:
+    form==="mega-y"?[{id:"no-guard",hidden:false,slot:1}]:pikachuAbilities,
+   ...(["mega-x","mega-y"].includes(form)?{replaceAbility:form==="mega-x"?"electric-surge":"no-guard",exclusiveAbility:true}:{})
+  }]))}
+ };
+}
+
 const rattataAbilities=Object.freeze([{id:"guts",hidden:false,slot:1},{id:"hustle",hidden:false,slot:2}]);
 window.POKE_FAMILIES=Object.freeze({
+  pikachu:{base:"pichu",evolutions:{pichu:{to:"pikachu",level:10}},itemEvolutions:{pikachu:[{to:"raichu",item:"thunder-stone"},{to:"raichu",form:"alola",item:"pancake"}]},forms:{pikachu:{gmax:"max-soup"},raichu:{"mega-x":"raichunite-x","mega-y":"raichunite-y"}}},
   weedle:{base:"weedle",evolutions:{weedle:{to:"kakuna",level:7},kakuna:{to:"beedrill",level:10}},forms:{beedrill:{mega:"beedrillite"}}},
   caterpie:{base:"caterpie",evolutions:{caterpie:{to:"metapod",level:7},metapod:{to:"butterfree",level:10}},forms:{butterfree:{gmax:"max-soup"}}},
   pidgey:{base:"pidgey",evolutions:{pidgey:{to:"pidgeotto",level:18},pidgeotto:{to:"pidgeot",level:36}},forms:{pidgeot:{mega:"pidgeotite"}}},
@@ -127,6 +152,10 @@ window.POKE_FAMILIES=Object.freeze({
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
+  static:{name:"정전기"},
+  "lightning-rod":{name:"피뢰침"},
+  "surge-surfer":{name:"서핑테일",speed:{terrain:"electric",multiplier:2}},
+  "electric-surge":{name:"일렉트릭메이커",startTerrain:{kind:"electric",remaining:5}},
   sniper:{name:"스나이퍼",criticalDamageMultiplier:1.5},
   adaptability:{name:"적응력",stabMultiplier:2},
   "shield-dust":{name:"인분"},
@@ -152,6 +181,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):caterpieFamilies[id]?approvedCaterpie(id,species):weedleForms[id]?approvedWeedle(id,species):id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):caterpieFamilies[id]?approvedCaterpie(id,species):weedleForms[id]?approvedWeedle(id,species):pikachuStats[id]?approvedPikachu(id,id==="pikachu"?applyCosplayAbilities(species):species):approvedForms(id,species)
   ])
 ));
