@@ -38,6 +38,10 @@
    if(h("상태이상")&&!(damage?raw.secondary:raw.status))fail("상태이상 누락");
    if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
    if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
+   if(raw.consumeBerry!==undefined&&(raw.consumeBerry!==true||!damage||!h("단일-적1체")||!h("접촉")))fail("벌레먹기 나무열매 조건");
+   if(raw.pollenPuff!==undefined&&(!damage||raw.category!=="special"||!h("광역-상대")||!h("폭탄")||
+      raw.pollenPuff?.healNumerator!==2||raw.pollenPuff?.healDenominator!==5||
+      Object.keys(raw.pollenPuff).length!==2))fail("꽃가루경단 회복 공식");
    if(raw.hitRank&&(!damage||!h("랭크다운")||!chance(raw.hitRank.chance)))fail("공격 후 랭크다운");
    if(raw.selfHitRank&&(!damage||!h("랭크업")||!chance(raw.selfHitRank.chance)))fail("공격 후 자신 랭크업");
    if(raw.tailwind&&(!(!damage&&h("광역-아군")&&raw.tailwind.duration===4&&raw.tailwind.multiplier===2)))fail("순풍");
