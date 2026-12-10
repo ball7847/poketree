@@ -139,9 +139,11 @@ test("Knock Off disables a held tool during combat and restores the owned tool a
  const old=Math.random;try{
   Math.random=()=>.5;
   const result=W.PokeMoveEffects.execute(exp,a,{moveId:"SM170106",move:W.POKE_MOVES.SM170106,targetId:b.id},()=>{});
-  assert.equal(result.failed,false);assert.equal(b.toolSlots[0],null);
-  assert.equal(S.ensure(b).volatile.knockedOffTools[0].id,"guard-charm");
+  assert.equal(result.failed,false);assert.equal(b.toolSlots[0],"guard-charm");
+  assert.deepEqual(Array.from(S.ensure(b).volatile.knockedOffSlots),[0]);
+  const suppressed=b.defense;
   S.endBattle(b);assert.equal(b.toolSlots[0],"guard-charm");
+  assert.ok(b.defense>suppressed,"tool stat bonus returns after encounter");
  }finally{Math.random=old;}
 });
 test("Water Absorb and Volt Absorb cancel attacks, while Flash Fire preserves a 1.5x fire boost",()=>{
