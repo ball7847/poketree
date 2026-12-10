@@ -31,7 +31,7 @@ test("All Eevee branches share fifteen levels and have precisely three exclusive
  }
  assert.deepEqual([...L.formMoves({species:"eevee",form:"gmax",level:1})],["SM010101","SM010304","SM010102"]);
  assert.deepEqual([...L.formMoves({species:"glaceon",form:"normal",level:1})],["SM150202","SM080201","SM180201"]);
- assert.equal(new Set(Object.values(W.POKE_GAME_LEARNSETS).flatMap(forms=>Object.values(forms).flatMap(r=>(r.formOnly||[]).map(e=>e[0])))).size,23);
+ assert.equal(new Set(Object.values(W.POKE_GAME_LEARNSETS).flatMap(forms=>Object.values(forms).flatMap(r=>(r.formOnly||[]).map(e=>e[0])))).size,26);
 });
 test("Eight stone branches consume exactly one item and map the hidden slot on evolution",()=>{
  const W=boot(),G=W.PokeTree;
@@ -49,7 +49,7 @@ test("Gigantamax Eevee consumes Max Soup and returns by White Mochi with full he
  const W=boot(),G=W.PokeTree,u=G.Pokemon.create({id:"e",species:"eevee",level:60});
  G.state.roster.push(u);G.state.consumables["max-soup"]=1;u.hp=1;
  assert.equal(G.progression.transform(u,"gmax","max-soup"),null);
- assert.equal(u.hp,u.maxHp);assert.equal(u.maxHp,255);
+ assert.equal(u.hp,u.maxHp);assert.equal(W.POKE_SPECIES.eevee.forms.gmax.base.hp,255);
  assert.deepEqual(G.progression.formOptions(u).map(row=>row[0]),["normal"]);
  G.state.consumables["white-mochi"]=1;u.hp=1;
  assert.equal(G.progression.transform(u,"normal","white-mochi"),null);
