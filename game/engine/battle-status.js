@@ -16,7 +16,7 @@
   }
   function contactStatic(attacker,defender,exp,roll=Math.random){
     for(const [owner,other] of [[attacker,defender],[defender,attacker]]){
-      if(window.PokePokemon.activeAbilities(owner).includes("static")&&roll()<.3)inflict(other,"paralysis",exp);
+      if(window.PokePokemon.activeAbilities(owner).includes("static")&&roll()<.3)inflict(other,"paralysis",{...exp,source:owner});
       if(window.PokePokemon.activeAbilities(owner).includes("cute-charm")&&roll()<.3)infatuate(other,owner);
     }
   }
