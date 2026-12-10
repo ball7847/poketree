@@ -154,7 +154,8 @@
        if(existing?.payload?.version===VERSION){
          const model=readRecord(existing);
          const evolved=G.progression?.resolveInterrupted(model);
-         if(evolved){
+         if(evolved||model.toolQueue.some(job=>job.status==="done"&&
+           existing.payload.toolQueue?.find(saved=>saved.uid===job.uid)?.status!=="done")){
            const updated={...existing,revision:nextRevision(existing.revision),payload:normalizedPayload(model)};
            put(STORE,KEY,updated);finish({record:updated,model,changed:true});
          }else finish({record:existing,model});
