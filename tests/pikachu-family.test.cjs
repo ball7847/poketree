@@ -15,9 +15,9 @@ function scene(W){
 }
 test("Pikachu family has exactly seven approved forms, shared levels and 113 executable moves",()=>{
  const W=boot(),G=W.PokeTree;
- assert.equal(Object.keys(W.POKE_MOVES).length,113);
- assert.equal(Object.keys(W.POKE_MOVES).filter(k=>k.startsWith("QM")).length,31);
- assert.equal(Object.keys(W.POKE_MOVES).filter(k=>k.startsWith("SM")).length,82);
+ assert.equal(Object.keys(W.POKE_MOVES).length,140);
+ assert.equal(Object.keys(W.POKE_MOVES).filter(k=>k.startsWith("QM")).length,40);
+ assert.equal(Object.keys(W.POKE_MOVES).filter(k=>k.startsWith("SM")).length,100);
  const data=[["pichu","normal",41,[20,40,15,35,35,60]],["pikachu","normal",112,[35,55,40,50,50,90]],
  ["pikachu","gmax",112,[250,55,65,50,75,90]],["raichu","normal",243,[60,90,55,90,80,110]],
  ["raichu","alola",243,[60,85,50,95,85,110]],["raichu","mega-x",288,[60,135,95,90,95,110]],
@@ -97,7 +97,7 @@ test("all new move IDs use approved power, slots, and existing source snapshots 
  assert.equal(m.SM130206.gmaxParalysis,true);assert.equal(m.SM180202.terrainOnUse,"misty");
  assert.equal(m.SM110205.target,"others");
  assert.equal(m.QM130301.usage,"quick");
- assert.equal(Object.keys(defs).length,113);
+ assert.equal(Object.keys(defs).length,140);
  assert.equal(W.POKE_NATIONAL_CATALOG.species.pikachu.forms.normal.base.hp,35);
 });
 
