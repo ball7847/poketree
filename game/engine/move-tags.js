@@ -54,7 +54,7 @@
    if(raw.confuseIfRankRaisedThisRound!==undefined&&(raw.confuseIfRankRaisedThisRound!==true||!damage||!h("상태이상")))fail("랭크 상승 혼란");
    if(raw.gmaxParalysis!==undefined&&(raw.gmaxParalysis!==true||!damage||!h("상태이상")))fail("거다이만뢰 마비");
    if(raw.terrainOnUse!==undefined&&(!damage||!h("필드")||!["electric","grassy","psychic","misty"].includes(raw.terrainOnUse)||!positive(raw.duration)))fail("공격 필드");
-   if(raw.terrain!==undefined&&(!(!damage&&h("필드")&&h("필드" )&&raw.terrain==="electric"&&positive(raw.duration))))fail("필드 변화기");
+   if(raw.terrain!==undefined&&(!(!damage&&h("필드")&&raw.terrain==="electric"&&positive(raw.duration))))fail("필드 변화기");
    if(raw.weatherAccuracy&&(!damage||Object.entries(raw.weatherAccuracy).some(([k,v])=>!weathers.includes(k)||v!==null&&!chance(v))))fail("날씨별 명중률");
    if(raw.rechargeOnDamage!==undefined&&(raw.rechargeOnDamage!==true||!damage||!h("재충전")))fail("재충전");
    if(h("재충전")!==!!raw.rechargeOnDamage)fail("재충전 태그");
@@ -159,6 +159,32 @@
  const typeCodes=[null,"normal","fighting","flying","poison","ground","rock","bug","ghost","steel",
    "fire","water","grass","electric","psychic","ice","dragon","dark","fairy","???","stellar"];
  const categoryCodes=[null,"physical","special","status"];
+ // Fields recognized by the shipped content contract. Engine fixtures may
+ // still compile isolated descriptors through compile() or registry().
+ const definitionFields=new Set([
+   "name","type","category","power","accuracy","tags","priority","damageType","fixedDamage",
+   "rank","conditions","hits","critical","status","secondary","alwaysHitType","nextBasicDouble",
+   "soundBlockTurns","onKnockoutRank","consumeBerry","pollenPuff","hitRank","selfHitRank",
+   "tailwind","defenseStat","confuseIfRankRaisedThisRound","gmaxParalysis","terrainOnUse",
+   "terrain","weatherAccuracy","rechargeOnDamage","flinch","recoil","repeatTurns","selfConfusion",
+   "removeType","requiresTargetAttack","stealTool","statusPowerMultiplier","selfFaintOnHit",
+   "checkTypeImmunity","blockPpGainOnUse","spin","selfDebuff","attackStat","terrainPulse",
+   "hpScaledPower","ward","enemyRank","allyRank","healByWeather","weather","duration",
+   "weatherVariants","drain","charge","hazard","thawSelf"
+ ]);
+ function definitions(entries){
+   const seen=new Set();
+   for(const [id,move] of entries){
+     if(typeof move?.name!=="string"||!move.name.trim())fail("기술 이름: "+id);
+     const unexpected=Object.keys(move).find(key=>!definitionFields.has(key));
+     if(unexpected)fail("알 수 없는 기술 필드: "+id+"/"+unexpected);
+     const noPower=move.category==="status"||move.damageType==="fixed";
+     if(noPower?move.power!==null:!positive(move.power))fail("기술 위력: "+id);
+     if(seen.has(id))fail("중복 기술 ID: "+id);
+     seen.add(id);
+   }
+   return Object.freeze(Object.fromEntries(entries));
+ }
  function registry(raw){return Object.freeze(Object.fromEntries(Object.entries(raw).map(([id,m])=>{
    if(!/^(QM|SM)\d{6}$/.test(id))fail("기술 ID "+id);
    const type=typeCodes[Number(id.slice(2,4))],category=categoryCodes[Number(id.slice(4,6))];
@@ -169,5 +195,5 @@
    if(category!==m.category)fail("공격 분류 코드와 category 불일치: "+id);
    return [id,Object.freeze({...compile(m),usage:id.startsWith("QM")?"quick":"strong"})];
  })));}
- window.PokeMoveTags=Object.freeze({names,has,compile,registry,fixedSpec});
+ window.PokeMoveTags=Object.freeze({names,has,compile,definitions,registry,fixedSpec});
 })();

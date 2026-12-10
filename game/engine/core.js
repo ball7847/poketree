@@ -93,9 +93,14 @@
   }
   const listeners = new Set();
   let changes=null;
+  function notify(type,regionId){
+    for(const listener of listeners){
+      try{listener(type,regionId);}catch(error){console.error(error);}
+    }
+  }
   function change(type, regionId = null) {
     if(changes){changes.set(JSON.stringify([type,regionId]),[type,regionId]);return;}
-    listeners.forEach(fn => fn(type, regionId));
+    notify(type,regionId);
   }
   function batchChanges(run){
     if(changes)return run();
@@ -104,9 +109,7 @@
     finally{
       changes=null;
       // A view failure must not interrupt the other regions or skip persisted changes.
-      for(const [type,id] of pending.values())for(const fn of listeners){
-        try{fn(type,id);}catch(e){console.error(e);}
-      }
+      for(const [type,id] of pending.values())notify(type,id);
     }
   }
   function onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); }

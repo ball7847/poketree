@@ -14,7 +14,8 @@
     "test:browser": "npm run build && node tests/browser-smoke.cjs",
     "test:compat": "npm run build && node scripts/test-compat.cjs",
     "build": "bash scripts/prepare-pages.sh",
-    "verify": "npm run build && npm run audit && npm run test:node && node scripts/test-compat.cjs",
+    "verify": "npm run build && npm run audit && npm run check:content && npm run test:node && node scripts/test-compat.cjs",
+    "check:content": "node scripts/check-content.cjs",
     "audit": "node scripts/audit-pokemon-data.cjs",
     "audit:write": "node scripts/audit-pokemon-data.cjs --write"
   },
