@@ -19,10 +19,15 @@ async function inContext(browser,url,run,setup){
  await context.route("https://**/*",route=>route.abort());
  try{
    await setup?.(context);
-   const open=async(target=url)=>{
+   const open=async(target=url,options={})=>{
      const page=await context.newPage();
      await page.goto(target);
      await page.evaluate(()=>window.PokeTree?.saveGame.ready);
+     if(target===url&&!options.noStarter&&await page.locator("#starterOverlay").isVisible()){
+       await page.locator('[data-starter="bulbasaur"]').click();
+       await page.locator("#starterConfirm").click();
+       await page.waitForFunction(()=>PokeTree.state.starterChosen&&PokeTree.saveGame.phase==="saved");
+     }
      return page;
    };
    await run(open);
@@ -64,14 +69,11 @@ async function persistence(browser,url){
  },context=>context.addInitScript(()=>{window.BroadcastChannel=undefined;}));
  await inContext(browser,url,async open=>{
    const page=await open();
-   assert.match(await page.locator("#saveStatus").textContent(),/불러올 수 없습니다/);
-   assert.equal(await page.evaluate(()=>PokeTree.state.roster[0].nickname),null);
-   await page.evaluate(()=>PokeTree.techniques.discover("ore",17));
-   assert.equal(await writeState(page),false);
-   await page.goto("about:blank");
-   const next=await open();
-   assert.equal(await next.evaluate(key=>localStorage.getItem(key),key),"{broken");
-   assert.equal(await record(next),undefined);
+   assert.equal(await page.evaluate(()=>PokeTree.saveGame.ready),true);
+   assert.equal(await page.evaluate(()=>PokeTree.state.starterChosen),true);
+   assert.equal(await page.evaluate(()=>PokeTree.state.roster.length),1);
+   assert.equal(await record(page).then(r=>r.payload.version),4);
+   assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),"{broken");
  },context=>context.addInitScript(key=>{if(location.pathname==="/game/index.html")localStorage.setItem(key,"{broken");},key));
  console.log("Chromium audit: concurrent tabs, pagehide, storage handoff and corrupt save PASS");
 }
@@ -125,7 +127,7 @@ async function workshop(browser,url){
 async function expeditions(browser,url){
  await inContext(browser,url,async open=>{
    const page=await open();
-   await page.evaluate(()=>PokeTree.exploration.start("windy",["partner1"]));
+   await page.evaluate(()=>PokeTree.exploration.start("windy",["starter-1"]));
    await writeState(page);
    const result=await page.evaluate(async()=>{
      const G=PokeTree,exp=G.state.regions.windy,counts={writes:0,transactions:0,completed:0,requests:0,updates:0};
@@ -162,8 +164,8 @@ async function expeditions(browser,url){
    await card.click();
    const outcome=await page.evaluate(()=>{
      const G=PokeTree;
-     G.exploration.start("windy",["partner1"]);
-     G.exploration.start("meadow",["partner2"]);
+     G.exploration.start("windy",["starter-1"]);
+     G.exploration.start("meadow",["audit-ally-2"]);
      G.state.regions.windy.locationId="missing";
      G.state.roster[0].bag.push("material:ore");
      G.exploration.frame(G.state.lastTime+3000);
