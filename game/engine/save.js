@@ -59,7 +59,7 @@
        throw Error("재료 수량 범위 오류");
    }
    return {
-     roster,starterChosen:raw.starterChosen,...G.blessing.prepareRestore(raw),materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
+     roster,starterChosen:raw.starterChosen,...(G.blessing?.prepareRestore(raw)??{}),materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
        [id,materialDex.includes(id)&&Number.isSafeInteger(raw.materials?.[id])&&raw.materials[id]>=0?raw.materials[id]:0])),
      collected:allowed(raw.collected,x=>typeof x==="string"),
@@ -72,7 +72,7 @@
    const {roster,...progress}=model;
    G.state.roster.splice(0,G.state.roster.length,...roster);
    Object.assign(G.state,progress);
-   for(const unit of roster)G.blessing.recompute(unit);
+   for(const unit of roster)G.blessing?.recompute(unit);
    for(const exp of Object.values(G.state.regions)){
      Object.assign(exp,{mode:"idle",error:null,locationId:null,party:[],enemies:[],order:[],
        plans:null,roundMoves:null,speeds:null,tiebreak:null,weather:null,terrain:null,

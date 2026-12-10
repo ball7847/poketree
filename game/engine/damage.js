@@ -107,9 +107,6 @@
     const rng=options.rng||Math.random;
     const forced=options.move?.criticalAlways===true||options.move?.criticalAgainstTypes?.some(t=>P.template(defender.species,defender.form).form.types.includes(t))===true;
     const critical=forced||rng()<criticalChance(options.move?.criticalRankBonus??0);
-    // Hustle applies its accuracy penalty to physical moves (not the typeless default attack).
-    if(options.move?.category==="physical"&&P.activeAbilities(attacker).includes("hustle")&&rng()>=.8)
-      return {damage:0,missedByAbility:true,category:"physical",damageType:"physical",type:options.move.type};
     const random=85+Math.floor(rng()*16);
     return compute(attacker,defender,{...options,critical,random});
   }

@@ -39,7 +39,7 @@ const oldOpen=G.uiPokemonDetail.open;
 G.uiPokemonDetail.open=(id,trigger)=>{target=id;oldOpen(id,trigger);render();};
 function renderEggSettings(){
  const container=$("blessingEggSettings");container.replaceChildren();
- const candidates=[...new Set(G.state.roster.map(u=>G.progression.eggBase(u.species)))].filter(id=>B.eggUnlocked(id));
+ const candidates=[...new Set(G.state.roster.map(u=>G.progression.eggBase(u.species)))].filter(id=>id&&B.eggUnlocked(id));
  for(const id of candidates){
   const label=document.createElement("label"),checkbox=document.createElement("input");
   checkbox.type="checkbox";checkbox.checked=!G.state.eggOptOut.includes(id);
