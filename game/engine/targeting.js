@@ -35,6 +35,7 @@
       const down=window.PokeMoveTags.has(move,"랭크다운")||ranks.some(r=>r?.stages<0);
       return round+(up?rankUpPoints(rankSum(unit)):0)+(down?rankDownPoints(rankSum(target)):0);
     }
+    if(move.effect==="tailwind")return round+2;
     if(move.effect==="weather")return round+fieldPoints(exp.weather,move.weather);
     if(move.effect==="terrain")return round+fieldPoints(exp.terrain,move.terrain);
     if(move.effect==="status")return statusPoints(target);
