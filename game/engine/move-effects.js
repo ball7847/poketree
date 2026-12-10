@@ -252,7 +252,12 @@
         }
         if(move.knockOff&&actual>0){
           const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
-          if(slot>=0){const id=target.toolSlots[slot];target.toolSlots[slot]=null;G.tools.recalculate(target);G.record(exp,target.name+" · "+window.POKE_TOOL_DATA.items[id].name+" 제거");G.change("bags",exp.id);}
+          if(slot>=0){const id=target.toolSlots[slot];
+            const volatile=S.ensure(target).volatile;
+            (volatile.knockedOffTools||(volatile.knockedOffTools=[])).push({slot,id});
+            target.toolSlots[slot]=null;G.tools.recalculate(target);
+            G.record(exp,target.name+" · "+window.POKE_TOOL_DATA.items[id].name+" 전투 중 제거");G.change("bags",exp.id);
+          }
         }
         if(move.stealTool&&actual>0&&user.side==="ally"&&target.side==="enemy"){
           const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
