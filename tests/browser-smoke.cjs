@@ -101,13 +101,13 @@ function server(){
   assert.equal(equipped,"training-band");
   await page.waitForFunction(()=>!document.getElementById("warehouseDialog").open);
   assert.equal(await page.locator("#pokemonDetailDialog").evaluate(x=>x.open),true);
-  // Real UI: approved starter has one equipped quick slot; no retired skills are usable.
+  // Real UI: approved Lv.5 Bulbasaur equips tackle (quick) and vine whip (strong).
   const slots=page.locator("#pokemonMoveSlots select");
   assert.equal(await slots.count(),2);
   assert.equal(await slots.nth(0).inputValue(),"QM010101");
-  assert.equal(await slots.nth(1).inputValue(),"");
+  assert.equal(await slots.nth(1).inputValue(),"SM120101");
   assert.ok(await slots.nth(0).locator("option").count()>=2);
-  assert.equal(await slots.nth(1).locator("option").count(),1);
+  assert.ok(await slots.nth(1).locator("option").count()>=2);
   await page.locator("#pokemonDetailDialog [data-close-dialog]").first().click();
   // Workshop > queue > cancellation confirmation > full material refund.
   await page.locator("#nav-village").click();
