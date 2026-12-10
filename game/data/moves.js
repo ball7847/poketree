@@ -8,7 +8,7 @@
     SM130201:move("전기쇼크","electric","special",40,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:30}}),
     QM130101:move("볼부비부비","electric","physical",20,100,"단일-적1체",["접촉","상태이상"],{secondary:{kind:"paralysis",chance:100}}),
     QM130201:move("일렉트릭네트","electric","special",25,95,"광역-상대",["비접촉","랭크다운"],{hitRank:{rank:{speed:1},chance:100}}),
-    QM130301:move("일렉트릭필드","electric","status",null,null,"필드",["필드"],{terrain:"electric",duration:5}),
+    QM130301:move("일렉트릭필드","electric","status",null,null,"필드",[],{terrain:"electric",duration:5}),
     SM130202:move("10만볼트","electric","special",90,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:50}}),
     SM180201:move("매혹의보이스","fairy","special",80,100,"단일-적1체",["비접촉","소리","상태이상"],{confuseIfRankRaisedThisRound:true}),
     QM170301:move("나쁜음모","dark","status",null,null,"자신",["랭크업"],{rank:{spAttack:2}}),
