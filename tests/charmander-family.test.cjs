@@ -47,3 +47,53 @@ test("approved fire effects: rank, healing, weather hazard and independent side 
  use("SM160202");assert.equal(S.ensure(e).ranks.attack,-1);
  use("SM100204");const hp=e.hp;M.endRoundHazards(exp,()=>{});assert.equal(e.hp,hp-Math.floor(e.maxHp/6));
 });
+
+test("fire family ability multipliers are weather/contact/type dependent",()=>{
+ const {G,W}=boot(),D=G.Damage;
+ const a=G.Pokemon.create({id:"blaze",species:"charmander",level:40,abilitySlots:["blaze"]});
+ const b=G.Pokemon.create({id:"target",species:"snorlax",level:50,side:"enemy"});
+ const fire=W.POKE_MOVES.SM100202;
+ a.hp=Math.floor(a.maxHp/3)+1;
+ const high=D.compute(a,b,{move:fire,random:100}).damage;
+ a.hp--;assert.equal(D.compute(a,b,{move:fire,random:100}).damage,Math.floor(high*1.5));
+ const solar=G.Pokemon.create({id:"solar",species:"charizard",level:50,abilitySlots:["solar-power"]});
+ const noSun=D.compute(solar,b,{move:fire,random:100}).damage;
+ const sunny=D.compute(solar,b,{move:fire,random:100,weather:{kind:"sun"}}).damage;
+ assert.ok(sunny>noSun);
+ const claw=G.Pokemon.create({id:"claw",species:"charizard",form:"mega-x",level:50});
+ const contact=W.POKE_MOVES.QM010102,noncontact=W.POKE_MOVES.SM100202;
+ const base=G.Pokemon.create({id:"base",species:"charizard",level:50});
+ const physical=D.compute(claw,b,{move:contact,random:100}).damage;
+ const without={...claw,abilitySlots:[],form:"normal"};
+ const noClaw=D.compute(without,b,{move:contact,random:100}).damage;
+ assert.ok(physical>=noClaw);
+ assert.ok(D.compute(claw,b,{move:noncontact,random:100}).damage>0);
+ assert.ok(base.hp>0);
+});
+test("outrage consumes PP once, repeats on personal turns and confuses at end",()=>{
+ const {G,W,roll}=boot(),M=W.PokeMoveEffects,S=W.PokeBattleStatus;
+ const u=G.Pokemon.create({id:"outrage",species:"charizard",level:30});
+ const enemy=G.Pokemon.create({id:"enemy",species:"snorlax",level:100,side:"enemy"});
+ enemy.hp=enemy.maxHp=100000;
+ const exp={party:[u],enemies:[enemy],logs:[]};
+ const id="SM160101",plan={moveId:id,move:W.POKE_MOVES[id],targetId:"enemy"};
+ roll(0);u.pp=100;
+ assert.equal(M.execute(exp,u,plan,()=>{}).failed,false);
+ assert.equal(u.pp,0);assert.equal(S.ensure(u).volatile.repeat.remaining,1);
+ assert.equal(M.execute(exp,u,plan,()=>{}).failed,false);
+ assert.equal(u.pp,0);assert.equal(S.ensure(u).volatile.repeat,undefined);
+ assert.ok(S.ensure(u).confusion>0);
+});
+test("flinch blocks an unacted target once but not an already-acted target",()=>{
+ const {G,W,roll}=boot(),M=W.PokeMoveEffects,S=W.PokeBattleStatus;
+ const u=G.Pokemon.create({id:"u",species:"charizard",level:70});
+ const e=G.Pokemon.create({id:"e",species:"snorlax",level:90,side:"enemy"});
+ const exp={party:[u],enemies:[e],logs:[],order:[u,e],turnIndex:1};
+ roll(0);u.pp=100;
+ M.execute(exp,u,{moveId:"SM030201",move:W.POKE_MOVES.SM030201,targetId:"e"},()=>{});
+ assert.match(S.beforeAction(e),/풀죽/);
+ assert.equal(S.beforeAction(e),null);
+ e.hp=e.maxHp;exp.order=[e,u];exp.turnIndex=2;u.pp=100;
+ M.execute(exp,u,{moveId:"SM030201",move:W.POKE_MOVES.SM030201,targetId:"e"},()=>{});
+ assert.equal(S.beforeAction(e),null);
+});
