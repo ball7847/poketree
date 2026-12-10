@@ -91,22 +91,26 @@
     clear(exp);exp.enemies=[];exp.mode="exploration";
     G.regions.addStep(exp.id);
   }
-  function fallbackAttack(exp,u){
-    const enemies=(u.side==="ally"?exp.enemies:exp.party).filter(alive);
-    if(!enemies.length)return;
-    const victim=enemies[Math.floor(Math.random()*enemies.length)];
-    if(exp.protection&&exp.round!=null&&exp.protection[victim.side]===exp.round){
+  function fallbackAttack(exp,u,count=1){
+    // Every strike is an actual basic attack, including independent critical,
+    // PP, tool and ability calculations. Re-select a living target each strike.
+    for(let hit=0;hit<count;hit++){
+      const enemies=(u.side==="ally"?exp.enemies:exp.party).filter(alive);
+      if(!enemies.length)break;
+      const victim=enemies[Math.floor(Math.random()*enemies.length)];
+      if(exp.protection&&exp.round!=null&&exp.protection[victim.side]===exp.round){
+        Pokemon.usedNormalAttack(u);
+        record(exp,victim.name+" · 다이월로 기본공격 차단");
+        continue;
+      }
+      const result=Damage.roll(u,victim,{weather:exp.weather,terrain:exp.terrain,screens:exp.screens});
       Pokemon.usedNormalAttack(u);
-      record(exp,victim.name+" · 다이월로 기본공격 차단");
-      return;
+      const actual=Math.min(victim.hp,result.damage);
+      victim.hp=Math.max(0,victim.hp-result.damage);
+      if(actual>0&&!u.battleStatus?.volatile?.blockPpGain)u.pp+=Pokemon.ppGain(u);
+      record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")"+(count===2?" · "+(hit+1)+"타":""));
+      if(victim.hp===0)handleFaint(exp,victim);
     }
-    const result=Damage.roll(u,victim,{weather:exp.weather,terrain:exp.terrain,screens:exp.screens});
-    Pokemon.usedNormalAttack(u);
-    const actual=Math.min(victim.hp,result.damage);
-    victim.hp=Math.max(0,victim.hp-result.damage);
-    if(actual>0&&!u.battleStatus?.volatile?.blockPpGain)u.pp+=Pokemon.ppGain(u);
-    record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")");
-    if(victim.hp===0)handleFaint(exp,victim);
   }
   function finalize(exp){
     if(!exp.party.some(alive)){
@@ -150,9 +154,20 @@
     }
     const unit=exp.order[exp.turnIndex++];
     if(!unit||!alive(unit))return;
+    const volatile=S.ensure(unit).volatile;
+    // U-turn applies to precisely the next personal turn; a strong move,
+    // status interruption or recharge still consumes its one-turn window.
+    const doubleBasic=!!volatile.nextBasicDouble;
+    delete volatile.nextBasicDouble;
+    const finishPersonalTurn=()=>{
+      if(volatile.soundBlockTurns>0){
+        if(--volatile.soundBlockTurns===0)record(exp,unit.name+" · 소리 기술 봉쇄 종료");
+      }
+    };
     if(unit.battleStatus?.volatile?.recharge){
       delete unit.battleStatus.volatile.recharge;
       record(exp,unit.name+" · 재충전으로 행동 불가");
+      finishPersonalTurn();
       finalize(exp);
       if(exp.mode!=="combat")return;
       let next=exp.turnIndex;
@@ -170,14 +185,18 @@
     } else if(interruption)record(exp,unit.name+" · "+interruption);
     else {
       const plan=exp.plans.get(unit);
-      if(plan&&(unit.charge||unit.battleStatus?.volatile?.repeat||plan.move.usage==="quick"||unit.pp>=100)){
+      if(plan?.move?.tags?.includes("소리")&&volatile.soundBlockTurns>0){
+        record(exp,unit.name+" · 소리 기술 봉쇄로 기본공격 실행");
+        fallbackAttack(exp,unit,doubleBasic?2:1);
+      }else if(plan&&(unit.charge||unit.battleStatus?.volatile?.repeat||plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
         const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather,exp.terrain,unit)});
         if(withTarget)M.execute(exp,unit,{...withTarget,move:plan.move},u=>handleFaint(exp,u));
         else if(unit.charge)M.cancelCharge(exp,unit);
         else record(exp,unit.name+" · 대상 없음 · 행동 실패 (PP 유지)");
-      }else fallbackAttack(exp,unit);
+      }else fallbackAttack(exp,unit,doubleBasic?2:1);
     }
+    finishPersonalTurn();
     finalize(exp);
     if(exp.mode!=="combat")return;
     // End-of-round effects apply after every living combatant has had its chance.

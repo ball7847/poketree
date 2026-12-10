@@ -59,7 +59,7 @@
     const type=isBasicAttack?P.normalAttackType(attacker):move.type;
     const types=window.PokeBattleStatus?.types(attacker)??P.template(attacker.species,attacker.form).form.types;
     // Basic attacks are always typeless: 1x effectiveness and no STAB.
-    const stab=isBasicAttack?1:types.includes(type)?1.5:1;
+    const stab=isBasicAttack?1:types.includes(type)?(attackerAbilities.includes("adaptability")?2:1.5):1;
     const eff=isBasicAttack?1:effectiveness(type,defender);
     let power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
     if(move?.statusPowerMultiplier&&["burn","poison","toxic","paralysis"].includes(attacker.battleStatus?.major?.kind))
@@ -69,7 +69,10 @@
     const base=Math.floor(Math.floor(levelTerm*power*attack/defense)/50)+2;
     if(eff===0)return {damage:0,category,damageType,type,stab,effectiveness:eff,critical,random};
     let damage=base;
-    if(critical)damage=Math.floor(damage*1.5);
+    if(critical){
+      damage=Math.floor(damage*1.5);
+      if(attackerAbilities.includes("sniper"))damage=Math.floor(damage*1.5);
+    }
     damage=Math.floor(damage*random/100);
     damage=Math.floor(damage*stab);
     if(weather?.kind==="rain"){

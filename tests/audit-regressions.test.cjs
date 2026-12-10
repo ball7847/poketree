@@ -212,7 +212,7 @@ test("registry checks both ID fields, special type codes, and preserves tag chec
  assert.throws(()=>registry({QM109901:raw}),/정의되지 않은 공격 분류/);
  assert.throws(()=>registry({M100201:raw}),/기술 ID/);
  assert.throws(()=>registry({QM100201:{...raw,tags:[]}}),/대상 태그/);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,85);
- assert.equal(Object.keys(W.POKE_MOVES).length,85);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,96);
+ assert.equal(Object.keys(W.POKE_MOVES).length,96);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
 });

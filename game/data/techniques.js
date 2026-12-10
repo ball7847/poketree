@@ -10,6 +10,8 @@
  const fireShared=Object.freeze(fireIds.map((id,index)=>Object.freeze([id,levels[index]])));
  const waterIds=["QM010101","SM110201","QM010103","SM110202","QM090301","QM110301","SM170201","QM010303","SM020201","SM150201","SM020101","SM090201","SM010202","SM020202","SM110203"];
  const waterShared=Object.freeze(waterIds.map((id,index)=>Object.freeze([id,levels[index]])));
+ const weedleIds=["SM040101","QM070301","QM010308","SM070102","QM040302","SM030101","QM140301","SM040102","QM010305","SM070103","SM070104","SM050102","SM170104","SM070105","SM070106"];
+ const weedleShared=Object.freeze(weedleIds.map((id,i)=>Object.freeze([id,levels[i]])));
  const caterpieIds=["QM010101","SM070101","QM070301","QM010308","SM030203","SM140201","QM120302","QM120303","SM140202","SM030201","SM030301","SM070201","SM070202","SM120204","QM070302"];
  const caterpieShared=Object.freeze(caterpieIds.map((id,i)=>Object.freeze([id,levels[i]])));
  const pidgeyIds=["QM010101","SM030203","QM050301","QM010107","SM160203","SM090102","QM010307","SM030201","QM030301","SM030301","SM100205","SM010203","SM020202","SM030204","SM010204"];
@@ -17,6 +19,9 @@
  const rattataIds=["QM010101","SM170101","QM010304","QM010107","QM010305","SM170102","QM010306","SM170103","SM010107","SM010108","QM170101","SM090101","SM020203","SM010109","SM010110"];
  const rattataShared=Object.freeze(rattataIds.map((id,i)=>Object.freeze([id,levels[i]])));
  window.POKE_GAME_LEARNSETS=Object.freeze({
+   weedle:{normal:{level:weedleShared}},
+   kakuna:{normal:{level:weedleShared,previous:["weedle","normal"]}},
+   beedrill:{normal:{level:weedleShared,previous:["kakuna","normal"]},mega:{baseForm:"normal"}},
    caterpie:{normal:{level:caterpieShared}},
    metapod:{normal:{level:caterpieShared,previous:["caterpie","normal"]}},
    butterfree:{normal:{level:caterpieShared,previous:["metapod","normal"]},gmax:{baseForm:"normal"}},
