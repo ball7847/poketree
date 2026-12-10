@@ -76,8 +76,27 @@ function approvedPidgey(id,species){
  }]))
  }};
 }
+const caterpieFamilies={
+ caterpie:{normal:[39,[45,30,35,20,20,45],"캐터피",["bug"]]},
+ metapod:{normal:[72,[50,20,55,25,25,30],"단데기",["bug"]]},
+ butterfree:{normal:[178,[60,45,50,90,80,70],"버터플",["bug","flying"]],gmax:[178,[120,45,70,90,100,70],"거다이맥스 버터플",["bug","flying"]]}
+};
+const caterpieAbilities=Object.freeze([{id:"shield-dust",hidden:false,slot:1},{id:"swarm",hidden:true,slot:3}]);
+const metapodAbilities=Object.freeze([{id:"shed-skin",hidden:false,slot:1},{id:"swarm",hidden:true,slot:3}]);
+const butterfreeAbilities=Object.freeze([{id:"compound-eyes",hidden:false,slot:1},{id:"tinted-lens",hidden:true,slot:3}]);
+function approvedCaterpie(id,species){
+ const rows=caterpieFamilies[id];if(!rows)return species;
+ const abilities=id==="caterpie"?caterpieAbilities:id==="metapod"?metapodAbilities:butterfreeAbilities;
+ return {...species,genderRate:4,growth:"medium-fast",baseExp:rows.normal[0],forms:{
+  ...species.forms,...Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name,types]])=>[form,{
+   ...species.forms[form],name,baseExp,approved:true,weight:2000,types,
+   base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),abilities
+  }]))
+ }};
+}
 const rattataAbilities=Object.freeze([{id:"guts",hidden:false,slot:1},{id:"hustle",hidden:false,slot:2}]);
 window.POKE_FAMILIES=Object.freeze({
+  caterpie:{base:"caterpie",evolutions:{caterpie:{to:"metapod",level:7},metapod:{to:"butterfree",level:10}},forms:{butterfree:{gmax:"max-soup"}}},
   pidgey:{base:"pidgey",evolutions:{pidgey:{to:"pidgeotto",level:18},pidgeotto:{to:"pidgeot",level:36}},forms:{pidgeot:{mega:"pidgeotite"}}},
   rattata:{base:"rattata",evolutions:{rattata:{to:"raticate",level:20}},forms:{}},
   bulbasaur:{base:"bulbasaur",evolutions:{bulbasaur:{to:"ivysaur",level:16},ivysaur:{to:"venusaur",level:32}},
@@ -86,6 +105,11 @@ window.POKE_FAMILIES=Object.freeze({
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
+  "shield-dust":{name:"인분"},
+  "shed-skin":{name:"탈피",cureMajorChance:30},
+  "compound-eyes":{name:"복안",accuracyMultiplier:1.3},
+  "tinted-lens":{name:"색안경",resistedDamageMultiplier:2},
+  swarm:{name:"벌레의알림",damage:{role:"attacker",types:["bug"],maxHpRatio:[1,3],multiplier:1.5}},
   "keen-eye":{name:"날카로운눈"},
   "big-pecks":{name:"부풀린가슴"},
   "no-guard":{name:"노가드"},
@@ -104,6 +128,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):caterpieFamilies[id]?approvedCaterpie(id,species):id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
   ])
 ));
