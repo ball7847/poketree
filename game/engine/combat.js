@@ -11,13 +11,14 @@
       const bonus=window.POKE_ABILITIES?.[id]?.speed;
       if(bonus&&bonus.weather===exp.weather?.kind)value*=bonus.multiplier;
     }
-    return value;
+    return value*(exp.tailwind?.[unit.side]?.remaining>0?exp.tailwind[unit.side].multiplier:1);
   }
   function sortRemaining(exp){
     exp.order.sort((a,b)=>priority(exp.plans.get(b))-priority(exp.plans.get(a))||
       currentSpeed(exp,b)-currentSpeed(exp,a)||(exp.tiebreak.get(a)-exp.tiebreak.get(b)));
   }
   function actionPlan(exp,u){
+    if(u.battleStatus?.volatile?.recharge)return null;
     if(u.charge)return u.charge;
     const repeat=u.battleStatus?.volatile?.repeat;if(repeat)return {moveId:repeat.moveId,move:window.POKE_MOVES[repeat.moveId]};
     const [quick,strong]=exp.roundMoves.get(u)||[];
@@ -57,7 +58,7 @@
     // Revived allies can enter a later encounter with the same object identity.
     // Do not inherit the previous encounter's handled-faint marker.
     for(const member of exp.party)if(alive(member))member._faintedHandled=false;
-    exp.hazards=new Map();exp.protection={};exp.screens={};
+    exp.hazards=new Map();exp.protection={};exp.screens={};exp.tailwind={};exp.tailwindDirty=false;
     exp.mode="combat";exp.round=0;exp.order=[];exp.turnIndex=0;
     record(exp,loc.name+"에서 "+exp.enemies.map(u=>u.name).join(", ")+"을(를) 마주쳤습니다.");
     for(const member of [...exp.party,...exp.enemies].filter(alive))for(const id of Pokemon.activeAbilities(member)){const w=window.POKE_ABILITIES?.[id]?.startWeather;if(w)exp.weather={...w};}
@@ -81,7 +82,7 @@
   }
   function clear(exp){
     for(const u of [...exp.party,...exp.enemies]){M.cancelCharge(exp,u);S.endBattle(u);}
-    exp.hazards=null;exp.protection=null;exp.screens=null;
+    exp.hazards=null;exp.protection=null;exp.screens=null;exp.tailwind=null;exp.tailwindDirty=false;
     for(const u of exp.party)G.progression?.applyPending(u,exp);
     exp.order=[];exp.plans=null;exp.roundMoves=null;exp.tiebreak=null;exp.speeds=null;exp.turnIndex=0;exp.round=0;
   }
@@ -124,14 +125,14 @@
     const done=exp.order.slice(0,exp.turnIndex);
     const pending=exp.order.slice(exp.turnIndex).filter(alive);
     const weatherChanged=exp.orderWeather!==exp.weather?.kind;
-    let changed=!!exp.formPlanChanged||weatherChanged;
+    let changed=!!exp.formPlanChanged||weatherChanged||!!exp.tailwindDirty;
     if(weatherChanged)for(const unit of pending){
       for(const id of Pokemon.activeAbilities(unit)){
         const ability=window.POKE_ABILITIES?.[id];
         if(ability?.speed&&ability.speed.weather===exp.weather?.kind)record(exp,unit.name+" · "+ability.name+" 발동");
       }
     }
-    exp.formPlanChanged=false;exp.orderWeather=exp.weather?.kind;
+    exp.formPlanChanged=false;exp.tailwindDirty=false;exp.orderWeather=exp.weather?.kind;
     for(const u of pending){
       if(u.charge||u.battleStatus?.volatile?.repeat)continue;
       const initial=exp.plans.get(u);
@@ -149,6 +150,16 @@
     }
     const unit=exp.order[exp.turnIndex++];
     if(!unit||!alive(unit))return;
+    if(unit.battleStatus?.volatile?.recharge){
+      delete unit.battleStatus.volatile.recharge;
+      record(exp,unit.name+" · 재충전으로 행동 불가");
+      finalize(exp);
+      if(exp.mode!=="combat")return;
+      let next=exp.turnIndex;
+      while(next<exp.order.length&&!alive(exp.order[next]))next++;
+      if(next>=exp.order.length)resolveRoundEnd(exp);
+      return;
+    }
     const interruption=S.beforeAction(unit);
     if(interruption)M.cancelCharge(exp,unit);
     if(interruption==="confusion"){
@@ -208,6 +219,9 @@
     for(const [side,walls] of Object.entries(exp.screens||{})){
       for(const key of ["reflect","light"])if(walls[key]>0)walls[key]--;
       if(!walls.reflect&&!walls.light)delete exp.screens[side];
+    }
+    for(const [side,wind] of Object.entries(exp.tailwind||{})){
+      if(--wind.remaining<=0){delete exp.tailwind[side];record(exp,side+" 진영 순풍 종료");}
     }
     for(const key of ["weather","terrain"]){
       if(exp[key]&&--exp[key].remaining<=0){record(exp,key+" 효과 종료");exp[key]=null;}
