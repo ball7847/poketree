@@ -8,9 +8,9 @@ function boot(){
  return {G:ctx.window.PokeTree,W:ctx.window};
 }
 const moveTable=[
- ["QM010101",1,"quick"],["SM170101",5,"strong"],["QM010304",10,"quick"],["QM010104",15,"quick"],["QM010305",20,"quick"],
- ["SM170102",25,"strong"],["QM010306",30,"quick"],["SM170103",35,"strong"],["SM010103",40,"strong"],["SM010104",50,"strong"],
- ["QM170101",60,"quick"],["SM090101",70,"strong"],["SM020203",80,"strong"],["SM010105",90,"strong"],["SM010106",100,"strong"]
+ ["QM010101",1,"quick"],["SM170101",5,"strong"],["QM010304",10,"quick"],["QM010107",15,"quick"],["QM010305",20,"quick"],
+ ["SM170102",25,"strong"],["QM010306",30,"quick"],["SM170103",35,"strong"],["SM010107",40,"strong"],["SM010108",50,"strong"],
+ ["QM170101",60,"quick"],["SM090101",70,"strong"],["SM020203",80,"strong"],["SM010109",90,"strong"],["SM010110",100,"strong"]
 ];
 function scene(G,W,moveId,{userSpecies="rattata",targetSpecies="pidgey",userLevel=100,targetLevel=80}={}){
  const u=G.Pokemon.create({id:"u",species:userSpecies,level:userLevel,side:"ally"});
@@ -32,14 +32,14 @@ test("15 exact levels, families share learnsets, all slots and IDs validated",()
  assert.deepEqual(Array.from(young.learnedMoves),["QM010101","SM170101"]);
 });
 test("fixed damage: Super Fang uses target HP floor and minimum 1; Final Gambit uses attacker HP",()=>{
- const {G,W}=boot(),{u,e}=scene(G,W,"SM010105");
- e.hp=81;assert.equal(G.Damage.compute(u,e,{move:W.POKE_MOVES.SM010105}).damage,40);
- e.hp=1;assert.equal(G.Damage.compute(u,e,{move:W.POKE_MOVES.SM010105}).damage,1);
+ const {G,W}=boot(),{u,e}=scene(G,W,"SM010109");
+ e.hp=81;assert.equal(G.Damage.compute(u,e,{move:W.POKE_MOVES.SM010109}).damage,40);
+ e.hp=1;assert.equal(G.Damage.compute(u,e,{move:W.POKE_MOVES.SM010109}).damage,1);
  e.hp=e.maxHp;
  assert.equal(G.Damage.compute(u,e,{move:W.POKE_MOVES.SM020203}).damage,u.hp);
  const ghost=G.Pokemon.create({id:"ghost",species:"gastly",level:25,side:"enemy"});
  assert.equal(G.Damage.compute(u,ghost,{move:W.POKE_MOVES.SM020203}).damage,0);
- assert.equal(G.Damage.compute(u,ghost,{move:W.POKE_MOVES.SM010105}).damage,0);
+ assert.equal(G.Damage.compute(u,ghost,{move:W.POKE_MOVES.SM010109}).damage,0);
 });
 test("Final Gambit faints user on a hit, not on immunity, miss or protection",()=>{
  const {G,W}=boot();{
@@ -62,7 +62,7 @@ test("Final Gambit faints user on a hit, not on immunity, miss or protection",()
  }
 });
 test("Facade power doubles only for burn, poison, toxic, paralysis",()=>{
- const {G,W}=boot(),{u,e}=scene(G,W,"SM010103");const move=W.POKE_MOVES.SM010103;
+ const {G,W}=boot(),{u,e}=scene(G,W,"SM010107");const move=W.POKE_MOVES.SM010107;
  const plain=G.Damage.compute(u,e,{move,random:100}).damage;
  for(const kind of ["burn","poison","toxic","paralysis"]){
   W.PokeBattleStatus.ensure(u).major={kind,counter:0};
@@ -71,10 +71,11 @@ test("Facade power doubles only for burn, poison, toxic, paralysis",()=>{
  }
 });
 test("Last Resort consumes 100 PP, disables later basic PP gains, and resets after battle",()=>{
- const {G,W}=boot(),{u,e,exp,exec}=scene(G,W,"SM010106");
+ const {G,W}=boot(),{u,e,exp,exec}=scene(G,W,"SM010110");
  const before=u.pp;exec();assert.equal(u.pp,before-100);assert.equal(u.battleStatus.volatile.blockPpGain,true);
- const blocked=u.pp;G.combat.start; // no accidental PP grant from a successful basic attack
+ const blocked=u.pp;// A baseline attack can deal damage but no longer grants PP.
  u.moves=[];exp.protection={};exp.enemies=[G.Pokemon.create({id:"e2",species:"snorlax",level:100,side:"enemy"})];
+ exp.order=[u,exp.enemies[0]];exp.turnIndex=0;exp.plans.set(u,null);exp.roundMoves=new Map([[u,[]],[exp.enemies[0],[]]]);
  G.combat.step(exp);assert.equal(u.pp,blocked);
  W.PokeBattleStatus.endBattle(u);assert.equal(u.battleStatus.volatile.blockPpGain,undefined);
 });
