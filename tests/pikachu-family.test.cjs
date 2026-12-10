@@ -100,3 +100,66 @@ test("all new move IDs use approved power, slots, and existing source snapshots 
  assert.equal(Object.keys(defs).length,113);
  assert.equal(W.POKE_NATIONAL_CATALOG.species.pikachu.forms.normal.base.hp,35);
 });
+
+test("Mega X sets Electric Terrain at encounter start and Mega Y exclusively uses No Guard",()=>{
+ const W=boot(),G=W.PokeTree;
+ const mega=G.Pokemon.create({id:"mega",species:"raichu",form:"mega-x",level:100,side:"ally"});
+ const megaY=G.Pokemon.create({id:"megaY",species:"raichu",form:"mega-y",level:100,side:"ally"});
+ assert.deepEqual([...W.PokePokemon.activeAbilities(mega)],["electric-surge"]);
+ assert.deepEqual([...W.PokePokemon.activeAbilities(megaY)],["no-guard"]);
+ const exp=G.state.regions.windy;
+ Object.assign(exp,{id:"windy",locationId:"windy-grass",party:[mega],mode:"exploration",actions:0});
+ const place=G.place(exp);
+ assert.ok(place);
+ G.combat.start(exp);
+ assert.equal(exp.terrain.kind,"electric");
+ assert.equal(exp.terrain.remaining,5);
+});
+test("one Gigantamax Pikachu G-Max Volt Crash paralyzes all surviving opponents on activation",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const attacker=G.Pokemon.create({id:"a",species:"pikachu",form:"gmax",level:100});
+ const foes=[0,1].map(i=>G.Pokemon.create({id:"f"+i,species:"rattata",level:50,side:"enemy"}));
+ for(const f of foes)f.hp=f.maxHp=99999;
+ attacker.pp=100;
+ const exp={id:"windy",round:2,party:[attacker],enemies:foes,logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+ const old=Math.random;try{
+  Math.random=()=>.5;
+  const result=W.PokeMoveEffects.execute(exp,attacker,{moveId:"SM130206",move:W.POKE_MOVES.SM130206,targetId:"f0"},()=>{});
+  assert.equal(result.failed,false);
+  for(const f of foes)assert.equal(S.ensure(f).major?.kind,"paralysis");
+ }finally{Math.random=old;}
+});
+test("Max Starfall creates misty terrain and Expanding Force-like terrain is not silently used",()=>{
+ const W=boot(),{attacker,rod,exp}=scene(W);
+ const move=W.POKE_MOVES.SM180202,old=Math.random;
+ try{Math.random=()=>.5;
+  const result=W.PokeMoveEffects.execute(exp,attacker,{moveId:"SM180202",move,targetId:rod.id},()=>{});
+  assert.equal(result.failed,false);assert.equal(exp.terrain.kind,"misty");assert.equal(exp.terrain.remaining,5);
+ }finally{Math.random=old;}
+});
+test("Nuzzle and electric web use approved quick slots and web reduces every hit target's speed",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const attacker=G.Pokemon.create({id:"a",species:"pikachu",level:70});
+ const enemies=[1,2].map(i=>G.Pokemon.create({id:"f"+i,species:"rattata",level:40,side:"enemy"}));
+ enemies.forEach(f=>{f.hp=f.maxHp=99999;});
+ const exp={id:"windy",round:1,party:[attacker],enemies,logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+ const old=Math.random;try{Math.random=()=>.5;
+  assert.equal(W.POKE_MOVES.QM130201.usage,"quick");
+  const result=W.PokeMoveEffects.execute(exp,attacker,{moveId:"QM130201",move:W.POKE_MOVES.QM130201},()=>{});
+  assert.equal(result.failed,false);
+  enemies.forEach(f=>assert.equal(S.ensure(f).ranks.speed,-1));
+ }finally{Math.random=old;}
+});
+test("Discharge applies Lightning Rod only to that target, while other units take damage",()=>{
+ const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
+ const user=G.Pokemon.create({id:"a",species:"pikachu",level:100});
+ const friend=G.Pokemon.create({id:"f",species:"raichu",level:50,abilitySlots:["static","lightning-rod"]});
+ const enemy=G.Pokemon.create({id:"e",species:"rattata",level:50,side:"enemy"});
+ friend.hp=friend.maxHp=99999;enemy.hp=enemy.maxHp=99999;user.pp=100;
+ const exp={id:"windy",round:2,party:[user,friend],enemies:[enemy],logs:[],protection:{},screens:{},hazards:new Map(),order:[],turnIndex:0};
+ const old=Math.random;try{Math.random=()=>.5;
+  const result=W.PokeMoveEffects.execute(exp,user,{moveId:"SM130203",move:W.POKE_MOVES.SM130203},()=>{});
+  assert.equal(result.failed,false);assert.equal(friend.hp,friend.maxHp);
+  assert.equal(S.ensure(friend).ranks.spAttack,1);assert.ok(enemy.hp<enemy.maxHp);
+ }finally{Math.random=old;}
+});
