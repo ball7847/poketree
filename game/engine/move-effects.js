@@ -92,7 +92,7 @@
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){
-      if(target.side!==user.side&&exp.protection?.[target.side]===exp.round){
+      if(target.side!==user.side&&exp.protection&&exp.round!=null&&exp.protection[target.side]===exp.round){
         G.record(exp,target.name+" · 다이월로 기술 차단");
         activated=true;continue;
       }

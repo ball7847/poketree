@@ -92,7 +92,7 @@
     const enemies=(u.side==="ally"?exp.enemies:exp.party).filter(alive);
     if(!enemies.length)return;
     const victim=enemies[Math.floor(Math.random()*enemies.length)];
-    if(exp.protection?.[victim.side]===exp.round){
+    if(exp.protection&&exp.round!=null&&exp.protection[victim.side]===exp.round){
       Pokemon.usedNormalAttack(u);
       record(exp,victim.name+" · 다이월로 기본공격 차단");
       return;

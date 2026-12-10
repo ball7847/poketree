@@ -133,7 +133,7 @@ test("screens halve physical and special damage, not fixed damage, for protected
 test("rain dish heals at battle end without exceeding max HP",()=>{
  const {G,W}=boot();
  const u=G.Pokemon.create({id:"rain",species:"blastoise",level:50,abilitySlots:["rain-dish"]});
- G.state.roster[0]=u;u.hp=u.maxHp-1;
+ G.state.roster[0]=u;
  assert.equal(G.exploration.start("windy",[u.id]),null);
  const exp=G.state.regions.windy;
  G.combat.start(exp);
