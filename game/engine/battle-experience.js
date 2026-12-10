@@ -50,11 +50,12 @@
     const results=[];
     for(const entry of rewards){
       const {unit,gained}=entry,oldLevel=unit.level;
-      const outcome=Pokemon.grantExperience(unit,gained);
-      record(exp,unit.name+"가 경험치 "+gained+"을(를) 획득했습니다.");
+      const awarded=Math.floor(gained*(G.blessing?.experienceMultiplier(unit)??1));
+      const outcome=Pokemon.grantExperience(unit,awarded);
+      record(exp,unit.name+"가 경험치 "+awarded+"을(를) 획득했습니다.");
       if(outcome.levels)record(exp,unit.name+"가 Lv."+oldLevel+" → Lv."+unit.level+"로 성장했습니다.");
       if(outcome.unapplied)record(exp,unit.name+"의 경험치 "+outcome.unapplied+"은(는) 미확정 성장 공식으로 지급 보류되었습니다.");
-      results.push({id:unit.id,experience:gained,levels:outcome.levels,unapplied:outcome.unapplied});
+      results.push({id:unit.id,experience:awarded,levels:outcome.levels,unapplied:outcome.unapplied});
     }
     return results;
   }

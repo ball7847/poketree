@@ -25,7 +25,8 @@
     for(const key of keys){
       const iv=unit.iv[key],ev=unit.ev[key],base=form.base[key];
       if(!Number.isInteger(iv)||iv<0||iv>31||!Number.isSafeInteger(ev)||ev<0)throw Error("개체값/노력치 범위 오류: "+key);
-      const v=Math.floor((2*base+iv+Math.floor(ev/4))*unit.level/100);
+      const blessedBase=base+(window.PokeTree?.blessing?.baseBonus(unit)??0);
+      const v=Math.floor((2*blessedBase+iv+Math.floor(ev/4))*unit.level/100);
       if(key==="hp")out.hp=unit.species==="shedinja"?1:v+unit.level+10;
       else{
         const raw=v+5;
@@ -54,6 +55,7 @@
     const unit={
       id:config.id,species:config.species,form,nickname:config.nickname?.trim()||null,name:species.name,
       nature,gender,growth:species.growth,level:config.level??1,experience:config.experience??0,
+      blessings:config.blessings??0,
       iv,ev,toolSlots:Array.isArray(config.toolSlots)?config.toolSlots.slice(0,2):[null,null],pp:0,moves:[...(config.moves||[])],learnedMoves:[...new Set((config.learnedMoves||[]).filter(id=>id!==null))],bag:[],expedition:null,side:config.side||"ally",normalAttackCount:0,battleStatus:window.PokeBattleStatus?.create?.()??null
     };
     const baseAbilities=species.forms.normal.abilities||[];
@@ -62,6 +64,7 @@
     if(!Array.isArray(slots)||slots.length>2||slots.some(id=>!baseAbilities.some(ability=>ability.id===id)))
       throw Error("특성 슬롯 오류");
     unit.abilitySlots=[...slots];
+    if(!Number.isSafeInteger(unit.blessings)||unit.blessings<0)throw Error("축복 횟수 오류");
     if(!Array.isArray(unit.moves)||unit.moves.length>2||unit.moves.some((id,slot)=>id!==null&&window.PokeMoveSlots.slot(id)!==slot))throw Error("장착 기술 정보 오류");
     if(typeof unit.id!=="string"||!unit.id.trim()||!Number.isSafeInteger(unit.level)||unit.level<1)throw Error("포켓몬 ID 또는 레벨 오류");
     if(!Number.isSafeInteger(unit.experience)||unit.experience<0)throw Error("경험치 오류");

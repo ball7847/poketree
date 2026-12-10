@@ -25,7 +25,16 @@ test("ordinary Pikachu and species outside the approved family preserve original
  assert.equal(JSON.stringify(s.pikachu.forms.normal.abilities),JSON.stringify(n.species.pikachu.forms.normal.abilities),"ordinary Pikachu abilities must match pinned snapshot");
  assert.equal(Object.keys(s).length,1025);
  for(const [key,value] of Object.entries(n.species)){
-  if(["pikachu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise"].includes(key))continue;
+  if(["pikachu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise","rattata","raticate"].includes(key))continue;
   assert.equal(JSON.stringify(s[key].forms),JSON.stringify(value.forms),key);
+ }
+});
+
+test("Rattata line overlays only ordinary forms; source and Alola forms remain pinned",()=>{
+ const {POKE_NATIONAL_CATALOG:n,POKE_SPECIES:s}=load();
+ for(const id of ["rattata","raticate"]){
+  assert.equal(JSON.stringify(s[id].forms.alola),JSON.stringify(n.species[id].forms.alola));
+  assert.deepEqual(Array.from(s[id].forms.normal.abilities.map(a=>a.id)),["guts","hustle"]);
+  assert.equal(n.species[id].forms.normal.abilities[0].id,"run-away");
  }
 });

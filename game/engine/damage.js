@@ -43,7 +43,11 @@
     const atkRank=critical&&aRank<0?0:aRank;
     const defRank=critical&&dRank>0?0:dRank;
     let attack=Math.max(1,Math.floor(attacker[aKey]*rankFactor(atkRank)));
-    if(damageType==="physical"&&attacker.battleStatus?.major?.kind==="burn")attack=Math.max(1,Math.floor(attack*.5));
+    const attackerAbilities=P.activeAbilities(attacker);
+    const status=attacker.battleStatus?.major?.kind;
+    if(damageType==="physical"&&status&&attackerAbilities.includes("guts"))attack=Math.max(1,Math.floor(attack*1.5));
+    if(damageType==="physical"&&status==="burn"&&!attackerAbilities.includes("guts"))attack=Math.max(1,Math.floor(attack*.5));
+    if(damageType==="physical"&&move&&attackerAbilities.includes("hustle"))attack=Math.max(1,Math.floor(attack*1.5));
     if(damageType==="special")for(const id of P.activeAbilities(attacker)){const a=window.POKE_ABILITIES?.[id],r=a?.specialAttack;if(r&&r.weather===weather?.kind){attack=Math.floor(attack*r.multiplier);onAbility?.(attacker,a.name);}}
     let defense=Math.max(1,Math.floor(defender[dKey]*rankFactor(defRank)));
     const defendingTypes=window.PokeBattleStatus?.types(defender)??P.template(defender.species,defender.form).form.types;

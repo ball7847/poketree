@@ -59,13 +59,17 @@ const approvedForms=(id,species)=>{
     }]))
   };
 };
+const rattataAbilities=Object.freeze([{id:"guts",hidden:false,slot:1},{id:"hustle",hidden:false,slot:2}]);
 window.POKE_FAMILIES=Object.freeze({
+  rattata:{base:"rattata",evolutions:{rattata:{to:"raticate",level:20}},forms:{}},
   bulbasaur:{base:"bulbasaur",evolutions:{bulbasaur:{to:"ivysaur",level:16},ivysaur:{to:"venusaur",level:32}},
     forms:{venusaur:{mega:"venusaurite",gmax:"max-soup"}}},
   charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}},
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
+  guts:{name:"근성"},
+  hustle:{name:"의욕"},
   overgrow:{name:"심록",damage:{role:"attacker",types:["grass"],maxHpRatio:[1,3],multiplier:1.5}},
   chlorophyll:{name:"엽록소",speed:{weather:"sun",multiplier:2}},
   blaze:{name:"맹화",damage:{role:"attacker",types:["fire"],maxHpRatio:[1,3],multiplier:1.5}},
@@ -79,6 +83,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
   ])
 ));

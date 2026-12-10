@@ -20,7 +20,9 @@ test("every species creates valid stats, verified demo encounters remain unchang
   }
  }
  assert.equal(G.db.species.bulbasaur.weight,333);
- assert.equal(G.db.regions.windy.locations.road.species.length,4);
+ assert.equal(G.db.regions.windy.locations.road.species.length,2);
+ assert.equal(G.db.regions.windy.locations.grass.species.length,6);
+ assert.equal(G.db.species.rattata.weight,5000);
 });
 test("passive abilities/evolution/form data and source lineage accessible",()=>{
  assert.equal(c.source.verifiedAgainstChampions,false);

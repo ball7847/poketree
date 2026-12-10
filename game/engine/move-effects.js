@@ -102,7 +102,7 @@
         G.record(exp,target.name+" · 사이코필드로 우선도 기술 차단");continue;
       }
       activated=true;
-      const probability=S.accuracy(move,user,target);
+      const probability=S.accuracy(move,user,target)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
       if(move.effect==="heal"){
         const ratio=move.healByWeather?.[exp.weather?.kind]??move.healByWeather?.default;
