@@ -33,6 +33,17 @@
     const abilities=P.activeAbilities(u).map(id=>window.POKE_ABILITIES[id]?.name||id);
     G.text("pokemonAbilities","특성 · "+(abilities.join(" / ")||"—"));
     const evolution=G.progression.evolution(u),button=$("pokemonEvolve");
+    const itemRules=G.progression.itemEvolutionOptions?.(u)||[];
+    let choices=$("pokemonItemEvolutions");
+    if(!choices){choices=document.createElement("div");choices.id="pokemonItemEvolutions";button.insertAdjacentElement("afterend",choices);}
+    choices.replaceChildren();
+    for(const rule of itemRules){
+      const element=document.createElement("button");element.type="button";
+      element.textContent="진화: "+(db.species[rule.to].forms[rule.form||"normal"].name)+" · "+(G.progression.consumableNames[rule.item]||rule.item)+" 1개";
+      element.disabled=u.expedition!==null||!(G.state.consumables[rule.item]>0);
+      element.addEventListener("click",()=>{G.progression.requestItemEvolution(u,rule.to,rule.form||"normal",rule.item);render();});
+      choices.append(element);
+    }
     button.hidden=!evolution;
     button.disabled=!evolution||u.level<evolution.level||!!u.evolutionPending;
     G.text("pokemonEvolutionStatus",u.evolutionPending?"전투 종료 후 진화 예약":
