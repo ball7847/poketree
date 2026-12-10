@@ -134,6 +134,9 @@
       if(move.blockPpGainOnUse)S.ensure(user).volatile.blockPpGain=true;
       const probability=S.accuracy(move,user,target)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
+      if(move.type==="electric"&&G.Pokemon.activeAbilities(target).includes("lightning-rod")&&user!==target){
+        S.rank(target,"spAttack",1);G.record(exp,target.name+" · 피뢰침: 전기 기술 무효 / 특공 +1");continue;
+      }
       if(move.effect==="heal"){
         const ratio=move.healByWeather?.[exp.weather?.kind]??move.healByWeather?.default;
         const amount=ratio?Math.floor(target.maxHp*ratio[0]/ratio[1]):healAmount(user,target,move.target==="allies");
@@ -164,7 +167,7 @@
         continue;
       }
       if(move.effect==="weather"){exp.weather={kind:move.weather,remaining:move.duration};G.record(exp,"날씨: "+move.weather);continue;}
-      if(move.effect==="terrain"){exp.terrain={kind:move.terrain,remaining:move.duration};G.record(exp,"필드: "+move.terrain);continue;}
+      if(move.effect==="terrain"){exp.terrain={kind:move.terrain,remaining:move.duration};exp.formPlanChanged=true;G.record(exp,"필드: "+move.terrain);continue;}
       // Two distinct target slots are not two strikes on a lone opponent.
       const count=move.target==="twoEnemies"?1:hitCount(move);
       for(let i=0;i<count;i++){
@@ -183,7 +186,9 @@
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
           G.record(exp,target.name+" 얼음 상태 해제 (불꽃 기술)");
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
+        if(actual>0&&move.tags?.includes("접촉"))S.contactStatic(user,target,exp);
         const shieldDust=G.Pokemon.activeAbilities(target).includes("shield-dust");
+        if(result.damage>0&&!shieldDust&&move.confuseIfRankRaisedThisRound&&S.ensure(target).volatile.rankRaisedThisRound&&S.inflict(target,"confusion",exp))G.record(exp,target.name+" · 매혹의보이스 혼란");
         if(result.damage>0&&!shieldDust&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
           G.record(exp,target.name+" · "+move.secondary.kind+" 상태이상");
         if(actual>0&&!shieldDust&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
@@ -230,6 +235,8 @@
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
     }
+    if(move.terrainOnUse){exp.terrain={kind:move.terrainOnUse,remaining:move.duration};exp.formPlanChanged=true;G.record(exp,"필드 생성 · "+move.terrainOnUse);}
+    if(move.gmaxParalysis)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))if(S.inflict(enemy,"paralysis",exp))G.record(exp,enemy.name+" · 거다이만뢰 마비");
     if(move.nextBasicDouble){
       S.ensure(user).volatile.nextBasicDouble=true;
       G.record(exp,user.name+" · 다음 개인 턴의 기본공격 2회 강화");
