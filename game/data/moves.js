@@ -4,6 +4,17 @@
   const move=(name,type,category,power,accuracy,target,tags=[],effects={})=>
     Object.freeze({name,type,category,power,accuracy,tags:Object.freeze([target,...tags]),...effects});
   window.POKE_MOVE_DEFINITIONS=Object.freeze({
+    SM040101:move("독침","poison","physical",15,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"poison",chance:100}}),
+    SM070102:move("더블니들","bug","physical",35,100,"단일-적1체",["비접촉","연속","상태이상"],{hits:{mode:"fixed",count:2},secondary:{kind:"poison",chance:20}}),
+    SM030101:move("더블윙","flying","physical",40,90,"단일-적1체",["접촉","연속"],{hits:{mode:"fixed",count:2}}),
+    QM140301:move("고속이동","psychic","status",null,null,"자신",["랭크업"],{rank:{speed:2}}),
+    SM040102:move("독찌르기","poison","physical",80,100,"단일-적1체",["접촉","상태이상"],{secondary:{kind:"poison",chance:50}}),
+    SM070103:move("유턴","bug","physical",70,100,"단일-적1체",["접촉"],{nextBasicDouble:true}),
+    SM070104:move("시저크로스","bug","physical",80,100,"단일-적1체",["접촉","베기"]),
+    SM050102:move("드릴라이너","ground","physical",80,95,"단일-적1체",["접촉","급소"],{critical:{mode:"rank",bonus:1}}),
+    SM170104:move("지옥찌르기","dark","physical",80,100,"단일-적1체",["접촉","소리봉쇄"],{soundBlockTurns:2}),
+    SM070105:move("메가혼","bug","physical",120,85,"단일-적1체",["접촉"]),
+    SM070106:move("마지막일침","bug","physical",50,100,"단일-적1체",["접촉","랭크업"],{onKnockoutRank:{attack:3}}),
     SM070101:move("벌레먹기","bug","physical",60,100,"단일-적1체",["접촉"],{consumeBerry:true}),
     QM070301:move("실뿜기","bug","status",null,95,"광역-상대",["비접촉","랭크다운"],{rank:{speed:2}}),
     QM010308:move("단단해지기","normal","status",null,null,"자신",["랭크업"],{rank:{defense:1}}),
