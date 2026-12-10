@@ -251,12 +251,12 @@
           G.record(exp,user.name+" · 고속스핀: 스피드 +1 및 아군 진영 장판 해제");
         }
         if(move.knockOff&&actual>0){
-          const slot=target.toolSlots?.findIndex(id=>id&&window.POKE_TOOL_DATA.items[id]);
+          const volatile=S.ensure(target).volatile;
+          const slot=target.toolSlots?.findIndex((id,i)=>id&&window.POKE_TOOL_DATA.items[id]&&!volatile.knockedOffSlots?.includes(i));
           if(slot>=0){const id=target.toolSlots[slot];
-            const volatile=S.ensure(target).volatile;
-            (volatile.knockedOffTools||(volatile.knockedOffTools=[])).push({slot,id});
-            target.toolSlots[slot]=null;G.tools.recalculate(target);
-            G.record(exp,target.name+" · "+window.POKE_TOOL_DATA.items[id].name+" 전투 중 제거");G.change("bags",exp.id);
+            (volatile.knockedOffSlots||(volatile.knockedOffSlots=[])).push(slot);
+            G.tools.recalculate(target);
+            G.record(exp,target.name+" · "+window.POKE_TOOL_DATA.items[id].name+" 전투 중 효과 제거");G.change("bags",exp.id);
           }
         }
         if(move.stealTool&&actual>0&&user.side==="ally"&&target.side==="enemy"){
