@@ -181,6 +181,7 @@ window.POKE_FAMILIES=Object.freeze({
   charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}},
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
+window.POKE_FAMILY_RETURN_ITEMS=Object.freeze({...window.POKE_FAMILY_RETURN_ITEMS,eevee:{gmax:"white-mochi"}});
 window.POKE_ABILITIES=Object.freeze({
   static:{name:"정전기"},
   "lightning-rod":{name:"피뢰침"},
