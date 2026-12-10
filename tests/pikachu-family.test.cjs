@@ -108,7 +108,7 @@ test("Mega X sets Electric Terrain at encounter start and Mega Y exclusively use
  assert.deepEqual([...W.PokePokemon.activeAbilities(mega)],["electric-surge"]);
  assert.deepEqual([...W.PokePokemon.activeAbilities(megaY)],["no-guard"]);
  const exp=G.state.regions.windy;
- Object.assign(exp,{id:"windy",locationId:"windy-grass",party:[mega],mode:"exploration",actions:0});
+ Object.assign(exp,{id:"windy",locationId:"road",party:[mega],mode:"exploration",actions:0});
  const place=G.place(exp);
  assert.ok(place);
  G.combat.start(exp);
