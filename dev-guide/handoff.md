@@ -1,4 +1,13 @@
-# 2026-12-10 피카츄 계열 승인 개발 — 기능 브랜치 검증 중
+# 2026-12-10 피카츄 계열 정식 릴리스 최종 검증
+- **기능 PR #23 병합 완료**: https://github.com/ball7847/poketree/pull/23
+- **기능 main SHA**: `ae39021f5554a437cdd02d13283ec905971ae384`.
+- **기능 브랜치 CI PASS**: https://github.com/ball7847/poketree/actions/runs/48508630602 (Node 261/261 통과, 실패/스킵 0; Chromium 전투/UI, 저장 v4, 동시 탭, 오프라인, 이전 실제 빌드 저장 감사 통과).
+- **main 정식 GitHub Pages 배포 PASS**: https://github.com/ball7847/poketree/actions/runs/48508940783 (Node/Chromium 전체 재검증 통과; 8개 공개 URL HTTP 200; `deploy-revision.txt` = `ae39021f5554a437cdd02d13283ec905971ae384` 확인).
+- 공개 게임: https://ball7847.github.io/poketree/game/
+- 피츄/피카츄/라이츄 3종·7폼, 6개 진화·폼체인지 경로, 특성 5종, 공통 기술 15개, 폼 전용 6개. 신규 실행 기술 17개(총 113개 = QM31 + SM82). 원본 전국도감·937기술·습득표, 기존 96개 정의, 저장 v4 및 진행 호환성 보존.
+- 다음 지역 1 완성 과제: 이브이 계열, 정식 아이템·알·보스는 아직 미승인·미구현. 이 문서 갱신 자체는 게임 동작 변경이 없음. 문서 PR 병합 후 새 최종 main/배포 SHA는 별도 확인.
+
+# 2026-12-10 피카츄 계열 승인 개발 — 정식 릴리스 완료
 - 사용자 승인 범위: 피츄/피카츄/라이츄 3종과 7개 전투 폼. 본 변경은 바람의평원 1지역 완성을 위한 피카츄 계열 구현이며 이브이·알·지역 보스·아이템 자연 획득처는 추가하지 않음.
 - 기능 PR: https://github.com/ball7847/poketree/pull/23 — 전체 CI, Chromium, 이전 저장, 다중 탭, 오프라인, Pages 검증 후에만 병합.
 - main 출발점: `efc93303bc5806a1e91aea10002c86eb5228f4a6`. 저장 v4 유지. 기존 96개 실행 기술 정의를 변경하지 않고, 신규 17개 등록해 총 113개(QM31/SM82) 목표.
