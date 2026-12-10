@@ -1,10 +1,13 @@
-# 2026-12-10 구구 계열 등록 (PR #16 검증 중)
+# 2026-12-10 구구 계열 등록 · PR #16 main 배포 완료
 - 구구/피죤/피죤투/메가피죤투: 승인된 4폼·경험치·종족값, medium-slow, 암수 50:50, 출현비중 5000. 구구 Lv.18 피죤, 피죤 Lv.36 피죤투 수동 진화, 피죤투나이트로 영구 메가폼(자연 획득처 미정).
 - 특성: 기본 날카로운눈(명중 저하 방지·상대 회피 상승 무시), 드림 부풀린가슴(방어 저하 방지), 메가 노가드(자신 및 상대의 기술 필중). 갈지자걸음 미등록.
 - 공통 레벨 15개: 1 몸통박치기 QM010101, 5 바람일으키기 SM030203, 10 모래뿌리기 QM050301, 15 전광석화 QM010107, 20 회오리 SM160203, 25 강철날개 SM090102, 30 분발 QM010307, 35 에어슬래시 SM030201, 40 순풍 QM030301, 50 날개쉬기 SM030301, 60 열풍 SM100205, 70 칼바람 SM010203, 80 기합구슬 SM020202, 90 폭풍 SM030204, 100 파괴광선 SM010204.
 - 새 기술 10개/기존 5개 재사용으로 실행 기술 74개 목표. 순풍 전투 진영 4라운드 ×2, 칼바람 PP100 충전→다음 개인턴 추가 소모 없음/급소+1, 폭풍 비 필중·쾌청 명중 50%, 파괴광선 피해 발생 후 다음 개인턴 재충전, 강철날개 자기 방어 상승 50%, 열풍 화상 30%.
 - 변경 소스: game/data/{species,moves,techniques}.js, game/engine/{move-tags,move-effects,combat,battle-status,progression,targeting}.js, tests/{pidgey-family,custom-move-ids,browser-smoke} 등. 기존 IndexedDB 저장 v4 보존; 새로운 게임 경제/지역/알 수치 미승인.
-- PR https://github.com/ball7847/poketree/pull/16 . CI 통과·main 병합·Pages 재검증 전에는 완료로 표시하지 않는다.
+- **개발 완료:** PR https://github.com/ball7847/poketree/pull/16 · 기능 병합 main SHA `c8c1794cb4ba441e4e28c493e5567de4f0842c7b`.
+- **검증 완료:** Node **231/231 통과**(실패/스킵 0), Chromium 시작/전투/저장 v4·다중 탭·오프라인·과거 빌드 호환 전부 통과.
+- **정식 배포 확인:** https://github.com/ball7847/poketree/actions/runs/48486036894 성공. 공개 경로 8개 HTTP 200, deploy-revision.txt SHA가 위 병합 SHA와 일치.
+- 본 인수인계 갱신은 게임 코드가 변경되지 않는 문서 전용 업데이트. 최신 문서 commit의 CI 및 Pages SHA는 별도로 검증한다.
 
 # 2026-12-10 꼬렛·레트라 확정 기술 15종 구현 (PR #15)
 
