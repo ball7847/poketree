@@ -46,12 +46,13 @@
   function execute(exp,user,plan,applyFaint){
     const G=window.PokeTree,move=resolve(plan.move,exp.weather),charging=user.charge;
     const release=charging?.move===plan.move;
+    const repeating=!!user.battleStatus?.volatile?.repeat&&user.battleStatus.volatile.repeat.moveId===plan.moveId;
     // Every recoil attack is single-target in PokeTree, including originally
     // spread moves. Reject invalid data rather than silently attacking a group.
     if(move.effect==="recoil"&&move.target!=="enemy")
       throw Error("반동 공격은 단일 적 대상이어야 합니다.");
     const quick=move.usage==="quick";
-    if(!quick&&!release&&(!Number.isFinite(user.pp)||user.pp<100))
+    if(!quick&&!release&&!repeating&&(!Number.isFinite(user.pp)||user.pp<100))
       return {failed:true,reason:"insufficient-pp"};
     const targets=window.PokeTargeting.candidates(exp,user,move);
     let chosen=targets;
@@ -64,14 +65,15 @@
       chosen=[t];
     }
     if(!chosen.length){if(release)cancelCharge(exp,user);return {failed:true,reason:"no-target"};}
-    if(!quick&&!release)user.pp-=100;
+    if(!quick&&!release&&!repeating)user.pp-=100;
     if(!release&&move.charge&&move.charge.skipWeather!==exp.weather?.kind){
       user.charge={move:plan.move,moveId:plan.moveId,paid:100};
       G.record(exp,user.name+" · "+move.name+" 충전 시작 (PP -100)");
       return {failed:false,charging:true};
     }
     if(release)user.charge=null;
-    G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
+    if(move.thawSelf)S.thawFromFire(user);
+    G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":repeating?" 연속행동 (PP 변화 없음)":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const [allies]=teams(exp,user);
     let activated=false;
     const faintCandidates=new Set();
@@ -89,7 +91,7 @@
         const ratio=move.healByWeather?.[exp.weather?.kind]??move.healByWeather?.default;
         const amount=ratio?Math.floor(target.maxHp*ratio[0]/ratio[1]):healAmount(user,target,move.target==="allies");
         const actual=Math.min(target.maxHp-target.hp,amount);
-        target.hp+=actual;G.record(exp,target.name+" HP "+actual+" 회복");continue;
+        target.hp+=actual;if(move.removeType)S.ensure(target).volatile.removedType=move.removeType;G.record(exp,target.name+" HP "+actual+" 회복");continue;
       }
       if(move.effect==="rank"){
         for(const change of (exp.weather?.kind==="sun"&&move.sunRanks?move.sunRanks:move.ranks||[move.rank])){
@@ -124,6 +126,7 @@
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
         if(result.damage>0&&move.secondary&&Math.random()*100<move.secondary.chance&&S.inflict(target,move.secondary.kind,exp))
           G.record(exp,target.name+" · "+move.secondary.kind+" 상태이상");
+        if(actual>0&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
         if(actual>0&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
           for(const change of move.hitRank.ranks){S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");}
         }
@@ -137,15 +140,21 @@
       if(target.hp===0)faintCandidates.add(target);
     }
     if(!activated){
-      if(release||!quick){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
+      if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
     }
+    if(move.repeatTurns){
+      const v=S.ensure(user).volatile;
+      if(!repeating)v.repeat={moveId:plan.moveId,remaining:move.repeatTurns[Math.floor(Math.random()*move.repeatTurns.length)]};
+      if(--v.repeat.remaining===0){delete v.repeat;if(move.selfConfusion)S.inflict(user,"confusion",exp);}
+    }
+    if(move.enemyRank)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))for(const change of move.enemyRank)S.rank(enemy,change.stat,change.stages);
     if(move.hazard)addHazard(exp,chosen[0].side,move.hazard);
     if(move.allyRank)for(const ally of allies.filter(u=>u.hp>0)){
       for(const change of move.allyRank){S.rank(ally,change.stat,change.stages);G.record(exp,ally.name+"의 "+change.stat+" 랭크 변화");}
     }
     if(move.effect==="recoil"&&recoil>0){
-      const damage=Math.max(1,Math.floor(recoil*move.recoil));
+      const damage=move.tags?.includes("반동")?Math.floor(recoil*move.recoil):Math.max(1,Math.floor(recoil*move.recoil));
       user.hp=Math.max(0,user.hp-damage);
       G.record(exp,user.name+" 반동 "+damage+" 피해");
     }

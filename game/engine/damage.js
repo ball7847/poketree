@@ -5,7 +5,7 @@
   "use strict";
   const chart=window.POKE_TYPE_CHART,P=window.PokePokemon;
   function effectiveness(attackType,defender){
-    const defending=P.template(defender.species,defender.form).form.types;
+    const defending=window.PokeBattleStatus?.types(defender)??P.template(defender.species,defender.form).form.types;
     return defending.reduce((x,type)=>x*(chart[attackType]?.[type]??1),1);
   }
   function rankFactor(rank){
@@ -44,12 +44,13 @@
     const defRank=critical&&dRank>0?0:dRank;
     let attack=Math.max(1,Math.floor(attacker[aKey]*rankFactor(atkRank)));
     if(damageType==="physical"&&attacker.battleStatus?.major?.kind==="burn")attack=Math.max(1,Math.floor(attack*.5));
+    if(damageType==="special")for(const id of P.activeAbilities(attacker)){const a=window.POKE_ABILITIES?.[id],r=a?.specialAttack;if(r&&r.weather===weather?.kind){attack=Math.floor(attack*r.multiplier);onAbility?.(attacker,a.name);}}
     let defense=Math.max(1,Math.floor(defender[dKey]*rankFactor(defRank)));
-    const defendingTypes=P.template(defender.species,defender.form).form.types;
+    const defendingTypes=window.PokeBattleStatus?.types(defender)??P.template(defender.species,defender.form).form.types;
     defense=Math.max(1,Math.floor(defense*weatherDefenseMultiplier(weather,damageType,defendingTypes)));
     const isBasicAttack=move===null;
     const type=isBasicAttack?P.normalAttackType(attacker):move.type;
-    const types=P.template(attacker.species,attacker.form).form.types;
+    const types=window.PokeBattleStatus?.types(attacker)??P.template(attacker.species,attacker.form).form.types;
     // Basic attacks are always typeless: 1x effectiveness and no STAB.
     const stab=isBasicAttack?1:types.includes(type)?1.5:1;
     const eff=isBasicAttack?1:effectiveness(type,defender);
@@ -70,7 +71,7 @@
       if(type==="water")damage=Math.floor(damage*.5);
     }
     // Terrain attack boosts require a grounded attacker.
-    const grounded=!P.template(attacker.species,attacker.form).form.types.includes("flying");
+    const grounded=!types.includes("flying");
     if(grounded&&terrain?.kind==="electric"&&type==="electric")damage=Math.floor(damage*1.3);
     if(grounded&&terrain?.kind==="grassy"&&type==="grass")damage=Math.floor(damage*1.3);
     if(grounded&&terrain?.kind==="psychic"&&type==="psychic")damage=Math.floor(damage*1.3);
@@ -82,7 +83,7 @@
       for(const [role,unit] of [["attacker",attacker],["defender",defender]]){
         for(const id of P.activeAbilities(unit)){
           const ability=window.POKE_ABILITIES?.[id],rule=ability?.damage;
-          if(rule?.role!==role||!rule.types.includes(type))continue;
+          if(rule?.role!==role||(rule.types&&!rule.types.includes(type))||(rule.tag&&!move.tags?.includes(rule.tag)))continue;
           if(rule.maxHpRatio&&unit.hp*rule.maxHpRatio[1]>unit.maxHp*rule.maxHpRatio[0])continue;
           damage=Math.floor(damage*rule.multiplier);
           onAbility?.(unit,ability.name);

@@ -25,7 +25,22 @@
     SM120203:move("거다이편달","grass","special",130,100,"단일-적1체",["비접촉","장판"],
       {hazard:{id:"vine-lash",duration:4,immuneType:"grass",damage:{source:"targetMaxHp",numerator:1,denominator:6}}}),
     SM040202:move("다이애시드","poison","special",90,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{spAttack:1}}),
-    SM050202:move("다이어스","ground","special",130,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{spDefense:1}})
+    SM050202:move("다이어스","ground","special",130,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{spDefense:1}}),
+    QM010102:move("할퀴기","normal","physical",40,100,"단일-적1체",["접촉","베기"]),
+    SM100201:move("불꽃세례","fire","special",40,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"burn",chance:10}}),
+    QM010302:move("연막","normal","status",null,100,"광역-상대",["랭크다운"],{rank:{accuracy:1}}),
+    SM160201:move("용의숨결","dragon","special",60,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:30}}),
+    SM060101:move("스톤샤워","rock","physical",75,90,"광역-상대",["비접촉","풀죽음"],{flinch:30}),
+    SM100202:move("화염방사","fire","special",90,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"burn",chance:30}}),
+    QM160301:move("용의춤","dragon","status",null,null,"자신",["랭크업"],{rank:{attack:1,speed:1}}),
+    SM030201:move("에어슬래시","flying","special",75,95,"단일-적1체",["비접촉","베기","풀죽음"],{flinch:30}),
+    SM030301:move("날개쉬기","flying","status",null,null,"자신",["회복"],{healByWeather:{default:[1,2]},removeType:"flying"}),
+    SM100203:move("불대문자","fire","special",110,85,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"burn",chance:30}}),
+    SM160101:move("역린","dragon","physical",120,100,"단일-적1체",["접촉","연속행동","혼란"],{repeatTurns:[2,3],selfConfusion:true}),
+    SM100101:move("플레어드라이브","fire","physical",120,100,"단일-적1체",["접촉","반동","상태이상"],{recoil:1/3,thawSelf:true,secondary:{kind:"burn",chance:30}}),
+    SM100204:move("거다이옥염","fire","special",130,100,"단일-적1체",["비접촉","장판"],{hazard:{id:"wildfire",duration:4,immuneType:"fire",damage:{source:"targetMaxHp",numerator:1,denominator:6}}}),
+    SM030202:move("다이제트","flying","special",130,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{speed:1}}),
+    SM160202:move("다이드라군","dragon","special",130,100,"단일-적1체",["비접촉","랭크다운"],{enemyRank:{attack:1}})
   });
   window.POKE_MOVES=window.PokeMoveTags.registry(window.POKE_MOVE_DEFINITIONS);
   window.POKE_MOVE_CUSTOM_MAP=Object.freeze({});

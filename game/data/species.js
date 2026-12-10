@@ -27,25 +27,40 @@ const grassStarterForms={
     gmax:[236,[160,82,93,100,110,80],"거다이맥스 이상해꽃"]
   }
 };
+const fireStarterAbilities=Object.freeze([{id:"blaze",hidden:false,slot:1},{id:"solar-power",hidden:true,slot:3}]);
+const fireStarterForms={
+ charmander:{normal:[62,[39,52,43,60,50,65],"파이리",["fire"]]},
+ charmeleon:{normal:[142,[58,64,58,80,65,80],"리자드",["fire"]]},
+ charizard:{
+ normal:[267,[78,84,78,109,85,100],"리자몽",["fire","flying"]],
+ "mega-x":[285,[78,130,111,130,85,100],"메가리자몽X",["fire","dragon"],"tough-claws"],
+ "mega-y":[285,[78,104,78,159,115,100],"메가리자몽Y",["fire","flying"],"drought"],
+ gmax:[267,[156,84,89,109,96,100],"거다이맥스 리자몽",["fire","flying"]]
+ }};
 const familyStats=["hp","attack","defense","spAttack","spDefense","speed"];
 const approvedForms=(id,species)=>{
-  const rows=grassStarterForms[id];
+  const rows=grassStarterForms[id]||fireStarterForms[id];
   if(!rows)return species;
   return {...species,genderRate:1,growth:"medium-slow",baseExp:rows.normal[0],
-    forms: Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name]])=>[form,{
-      ...species.forms[form],name,baseExp,approved:true,replaceAbility:form==="mega"?"thick-fat":null,weight:333,types:["grass","poison"],
+    forms: Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name,types,replacement]])=>[form,{
+      ...species.forms[form],name,baseExp,approved:true,replaceAbility:replacement||(form==="mega"?"thick-fat":null),weight:333,types:types||["grass","poison"],
       base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),
-      abilities:form==="mega"?[{id:"thick-fat",hidden:false,slot:1}]:grassStarterAbilities
+      abilities:replacement?[{id:replacement,hidden:false,slot:1}]:form==="mega"?[{id:"thick-fat",hidden:false,slot:1}]:types?fireStarterAbilities:grassStarterAbilities
     }]))
   };
 };
 window.POKE_FAMILIES=Object.freeze({
   bulbasaur:{base:"bulbasaur",evolutions:{bulbasaur:{to:"ivysaur",level:16},ivysaur:{to:"venusaur",level:32}},
-    forms:{venusaur:{mega:"venusaurite",gmax:"max-soup"}}}
+    forms:{venusaur:{mega:"venusaurite",gmax:"max-soup"}}},
+  charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
   overgrow:{name:"심록",damage:{role:"attacker",types:["grass"],maxHpRatio:[1,3],multiplier:1.5}},
   chlorophyll:{name:"엽록소",speed:{weather:"sun",multiplier:2}},
+  blaze:{name:"맹화",damage:{role:"attacker",types:["fire"],maxHpRatio:[1,3],multiplier:1.5}},
+  "solar-power":{name:"선파워",specialAttack:{weather:"sun",multiplier:1.5},residual:{weather:"sun",denominator:8}},
+  "tough-claws":{name:"단단한발톱",damage:{role:"attacker",tag:"접촉",multiplier:1.3}},
+  drought:{name:"가뭄",startWeather:{kind:"sun",remaining:5}},
   "thick-fat":{name:"두꺼운지방",damage:{role:"defender",types:["fire","ice"],multiplier:.5}}
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
