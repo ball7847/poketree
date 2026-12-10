@@ -23,7 +23,7 @@
        }
        if(row.baseForm!==undefined){
          if(typeof row.baseForm!=="string"||row.baseForm===form||!get(species,row.baseForm)||get(species,row.baseForm).baseForm!==undefined||(row.level??[]).length||row.previous!==undefined)fail();
-       }else if((row.formOnly??[]).length)fail();
+       }else if((row.formOnly??[]).length&&!(window.POKE_FAMILIES.eevee?.itemEvolutions?.eevee||[]).some(r=>r.to===species&&form==="normal"))fail();
        if(row.previous!==undefined){
          const p=row.previous;
          if(!Array.isArray(p)||p.length!==2||p[0]===species||!get(p[0],p[1])||get(p[0],p[1]).baseForm!==undefined)fail();
