@@ -309,13 +309,14 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
 
 test("only the approved family registry ships; aliases and starter loadouts stay empty",()=>{
  const {G,W}=boot(false);
- assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,74);
- assert.equal(Object.keys(W.POKE_MOVES).length,74);
+ assert.equal(Object.keys(W.POKE_MOVE_DEFINITIONS).length,85);
+ assert.equal(Object.keys(W.POKE_MOVES).length,85);
  assert.equal(Object.keys(W.POKE_MOVE_CUSTOM_MAP).length,0);
  assert.equal(G.techniques.imported.stats.moves,937);
  for(const u of G.state.roster){
   assert.equal(u.moves.length,0);
   if(u.species==="pidgey")assert.deepEqual([...u.learnedMoves],["QM010101","SM030203"]);
+  else if(u.species==="caterpie")assert.deepEqual([...u.learnedMoves],["QM010101","SM070101"]);
   else assert.equal(u.learnedMoves.length,0);
  }
  assert.equal(G.techniques.executable("QM010104"),false);
