@@ -116,7 +116,9 @@
    return changed;
  }
  function formOptions(unit){
-   return unit.form==="normal"?Object.entries(familyBySpecies.get(unit.species)?.forms[unit.species]||{}):[];
+   if(unit.form==="normal")return Object.entries(familyBySpecies.get(unit.species)?.forms[unit.species]||{});
+   const item=window.POKE_FAMILY_RETURN_ITEMS?.[unit.species]?.[unit.form];
+   return item?[["normal",item]]:[];
  }
  function transform(unit,form,item){
    if(!owns(unit)||unit.expedition!==null)return "귀환한 포켓몬만 폼을 변경할 수 있습니다.";
