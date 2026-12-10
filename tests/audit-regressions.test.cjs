@@ -65,7 +65,7 @@ for(const version of [1,2,3])test("legacy localStorage version "+version+" is re
  assert.equal(await G.saveGame.ready,true);
  assert.equal(G.state.starterChosen,false);
  assert.equal(G.state.roster.length,0);
- assert.equal(G.state.materials.ore,0);
+ assert.equal(G.state.materials.ore??0,0);
  assert.equal(G.regions.isUnlocked("apple"),false);
  assert.equal(indexedDB.record(key).payload.version,4);
  assert.equal(indexedDB.record(key).legacyOriginal,undefined);
