@@ -12,7 +12,7 @@ const move=(w,id)=>w.POKE_MOVES[id];
 const plain=x=>JSON.parse(JSON.stringify(x));
 test("Caterpie 3 species and Gmax stats, growth, genders, weight, traits and immutable catalog",()=>{
  const w=boot(),G=w.PokeTree;
- assert.equal(Object.keys(w.POKE_MOVES).length,96);
+ assert.equal(Object.keys(w.POKE_MOVES).length,113);
  for(const [species,exp,stats,abilities] of [
   ["caterpie",39,[45,30,35,20,20,45],["shield-dust","swarm"]],
   ["metapod",72,[50,20,55,25,25,30],["shed-skin","swarm"]],
