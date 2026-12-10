@@ -33,6 +33,10 @@ test("former six demo species retain national catalog values",()=>{
   }else if(id==="rattata"){
    assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["guts","hustle"]);
    assert.equal(JSON.stringify(actual.forms.alola),JSON.stringify(source.forms.alola));
+  }else if(id==="eevee"){
+   assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["adaptability","normalize"]);
+   assert.equal(actual.forms.normal.approved,true);
+   assert.equal(source.forms.normal.approved,undefined);
   }else if(id==="pikachu"){
    assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["static","lightning-rod"]);
    assert.equal(actual.forms.normal.approved,true);
