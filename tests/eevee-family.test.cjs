@@ -31,7 +31,7 @@ test("All Eevee branches share fifteen levels and have precisely three exclusive
  }
  assert.deepEqual([...L.formMoves({species:"eevee",form:"gmax",level:1})],["SM010101","SM010304","SM010102"]);
  assert.deepEqual([...L.formMoves({species:"glaceon",form:"normal",level:1})],["SM150202","SM080201","SM180201"]);
- assert.equal(new Set(Object.values(W.POKE_GAME_LEARNSETS).flatMap(forms=>Object.values(forms).flatMap(r=>(r.formOnly||[]).map(e=>e[0])))).size,26);
+ assert.equal(new Set(["eevee","vaporeon","jolteon","flareon","espeon","umbreon","leafeon","glaceon","sylveon"].flatMap(id=>Object.values(W.POKE_GAME_LEARNSETS[id]).flatMap(r=>(r.formOnly||[]).map(e=>e[0])))).size,26);
 });
 test("Eight stone branches consume exactly one item and map the hidden slot on evolution",()=>{
  const W=boot(),G=W.PokeTree;
