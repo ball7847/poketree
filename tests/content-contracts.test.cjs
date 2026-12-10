@@ -10,7 +10,7 @@ test("the shipped HTML data path passes the content contract",()=>{
  assert.deepEqual(checkContent(W),[]);
  assert.equal(Object.keys(W.POKE_DATA.species).length,1025);
  assert.equal(Object.keys(W.POKE_IMPORTED_TECHNIQUES.moves).length,937);
- assert.equal(Object.keys(W.POKE_MOVES).length,113);
+ assert.equal(Object.keys(W.POKE_MOVES).length,140);
 });
 
 test("duplicate IDs and misspelled effects fail before building the move registry",()=>{
