@@ -42,7 +42,7 @@ test("approved water family data, full learnset, evolution and form-only moves",
  const g=G.Pokemon.create({id:"g",species:"blastoise",form:"gmax"});
  for(const id of ["SM110204","SM010304","SM090202"])assert.ok(G.techniques.availableMoves(g).includes(id));
  assert.ok(!G.techniques.availableMoves(u).includes("SM010304"));
- assert.equal(Object.keys(W.POKE_MOVES).length,96);
+ assert.equal(Object.keys(W.POKE_MOVES).length,113);
 });
 test("15 approved water moves have exact levels and usage; source catalog is unchanged",()=>{
  const {G,W}=boot();
