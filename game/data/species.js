@@ -59,8 +59,26 @@ const approvedForms=(id,species)=>{
     }]))
   };
 };
+const pidgeyAbilities=Object.freeze([{id:"keen-eye",hidden:false,slot:1},{id:"big-pecks",hidden:true,slot:3}]);
+const pidgeyStats={
+ pidgey:{normal:[50,[40,45,40,35,35,56],"구구"]},
+ pidgeotto:{normal:[122,[63,60,55,50,50,71],"피죤"]},
+ pidgeot:{normal:[216,[83,80,75,70,70,101],"피죤투"],mega:[261,[83,80,80,135,80,121],"메가피죤투"]}
+};
+function approvedPidgey(id,species){
+ const rows=pidgeyStats[id];if(!rows)return species;
+ return {...species,genderRate:4,growth:"medium-slow",baseExp:rows.normal[0],forms:{
+ ...species.forms,...Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name]])=>[form,{
+ ...species.forms[form],name,baseExp,approved:true,weight:5000,types:["normal","flying"],
+ base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),
+ abilities:form==="mega"?[{id:"no-guard",hidden:false,slot:1}]:pidgeyAbilities,
+ ...(form==="mega"?{replaceAbility:"no-guard"}:{})
+ }]))
+ }};
+}
 const rattataAbilities=Object.freeze([{id:"guts",hidden:false,slot:1},{id:"hustle",hidden:false,slot:2}]);
 window.POKE_FAMILIES=Object.freeze({
+  pidgey:{base:"pidgey",evolutions:{pidgey:{to:"pidgeotto",level:18},pidgeotto:{to:"pidgeot",level:36}},forms:{pidgeot:{mega:"pidgeotite"}}},
   rattata:{base:"rattata",evolutions:{rattata:{to:"raticate",level:20}},forms:{}},
   bulbasaur:{base:"bulbasaur",evolutions:{bulbasaur:{to:"ivysaur",level:16},ivysaur:{to:"venusaur",level:32}},
     forms:{venusaur:{mega:"venusaurite",gmax:"max-soup"}}},
@@ -68,6 +86,9 @@ window.POKE_FAMILIES=Object.freeze({
   squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
+  "keen-eye":{name:"날카로운눈"},
+  "big-pecks":{name:"부풀린가슴"},
+  "no-guard":{name:"노가드"},
   guts:{name:"근성"},
   hustle:{name:"의욕"},
   overgrow:{name:"심록",damage:{role:"attacker",types:["grass"],maxHpRatio:[1,3],multiplier:1.5}},
@@ -83,6 +104,6 @@ window.POKE_ABILITIES=Object.freeze({
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
-    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
+    id,["rattata","raticate"].includes(id)?{...species,forms:{...species.forms,normal:{...species.forms.normal,abilities:rattataAbilities,approved:true}}}:pidgeyStats[id]?approvedPidgey(id,species):id==="pikachu"?applyCosplayAbilities(species):approvedForms(id,species)
   ])
 ));
