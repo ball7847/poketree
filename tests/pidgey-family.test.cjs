@@ -12,8 +12,8 @@ test("Pidgey lineage stats, abilities, evolution and 15 approved levels",()=>{
  for(const [species,stats,exp] of [["pidgey",[40,45,40,35,35,56],50],["pidgeotto",[63,60,55,50,50,71],122],["pidgeot",[83,80,75,70,70,101],216]]){
   const s=w.POKE_SPECIES[species];assert.equal(s.baseExp,exp);assert.equal(s.genderRate,4);
   assert.deepEqual(["hp","attack","defense","spAttack","spDefense","speed"].map(k=>s.forms.normal.base[k]),stats);
-  assert.deepEqual(s.forms.normal.abilities.map(a=>a.id),["keen-eye","big-pecks"]);
-  assert.deepEqual(G.techniques.levelMoves(species,100),ids);
+  assert.deepEqual([...s.forms.normal.abilities.map(a=>a.id)],["keen-eye","big-pecks"]);
+  assert.deepEqual([...G.techniques.levelMoves(species,100)],ids);
  }
  assert.deepEqual(["hp","attack","defense","spAttack","spDefense","speed"].map(k=>w.POKE_SPECIES.pidgeot.forms.mega.base[k]),[83,80,80,135,80,121]);
  assert.equal(w.POKE_FAMILIES.pidgey.evolutions.pidgey.level,18);
