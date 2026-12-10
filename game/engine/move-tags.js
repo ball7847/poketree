@@ -3,7 +3,7 @@
 (()=>{
  "use strict";
  const targets=Object.freeze({"광역-전체":"others","광역-아군":"allies","광역-상대":"enemies","단일-아군1체":"otherAlly","단일-적1체":"enemy","단일-적2체":"twoEnemies","자신":"self","필드":"field"});
- const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판","풀죽음","연속행동","혼란","반동","파동","방어막","바람","재충전"]);
+ const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판","풀죽음","연속행동","혼란","반동","파동","방어막","바람","재충전","소리봉쇄"]);
  const stats=["attack","defense","spAttack","spDefense","speed","accuracy","evasion"];
  const fail=message=>{throw Error("기술 태그 오류: "+message);};
  const has=(move,tag)=>Array.isArray(move?.tags)&&move.tags.includes(tag);
@@ -38,6 +38,11 @@
    if(h("상태이상")&&!(damage?raw.secondary:raw.status))fail("상태이상 누락");
    if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
    if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
+   if(raw.nextBasicDouble!==undefined&&(raw.nextBasicDouble!==true||!damage||!h("단일-적1체")||!h("접촉")))fail("유턴 연속 기본공격");
+   if(raw.soundBlockTurns!==undefined&&(raw.soundBlockTurns!==2||!damage||!h("단일-적1체")||!h("소리봉쇄")))fail("소리봉쇄 효과");
+   if(h("소리봉쇄")!==(raw.soundBlockTurns!==undefined))fail("소리봉쇄 태그");
+   if(raw.onKnockoutRank!==undefined&&(!damage||!h("랭크업")||
+     Object.keys(raw.onKnockoutRank).length!==1||raw.onKnockoutRank.attack!==3))fail("처치 후 공격 상승");
    if(raw.consumeBerry!==undefined&&(raw.consumeBerry!==true||!damage||!h("단일-적1체")||!h("접촉")))fail("벌레먹기 나무열매 조건");
    if(raw.pollenPuff!==undefined&&(!damage||raw.category!=="special"||!h("광역-상대")||!h("폭탄")||
       raw.pollenPuff?.healNumerator!==2||raw.pollenPuff?.healDenominator!==5||
@@ -90,7 +95,7 @@
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
    const primary=["랭크업","랭크다운","상태이상","회복","날씨"].filter(h);
    if(!damage&&(primary.length!==(h("방어막")||raw.tailwind?0:1)||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
-   if(damage&&((rank&&!raw.hitRank&&!raw.selfHitRank&&!raw.allyRank&&!raw.enemyRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
+   if(damage&&((rank&&!raw.hitRank&&!raw.selfHitRank&&!raw.allyRank&&!raw.enemyRank&&!raw.onKnockoutRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
    if((targetTags[0]==="필드")!==h("날씨"))fail("필드/날씨 대상");
    validateEffects(raw,h,damage);
    const damageType=damage?(raw.damageType??raw.category):undefined;
