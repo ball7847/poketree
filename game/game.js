@@ -1,6 +1,8 @@
 /* PokeTree web client bootstrap — state and UI components are modular. */
 (() => {
   "use strict";
+  const startup=window.PokeTreeStartup;
+  if(startup?.failed)return;
   const G=window.PokeTree,$=G.$,state=G.state;
   const MAX_LOG=160;
   function make(tag,cls,text) {
@@ -85,6 +87,7 @@
     setInterval(()=>G.exploration.frame(performance.now()),100);
   }
   G.onChange(type=>{if(type==="starter"&&G.starter.durable)beginGame();});
+  if(startup)startup.ready=true;
   G.saveGame.ready.then(loaded=>{
     if(!loaded)return;
     if(state.starterChosen)beginGame();

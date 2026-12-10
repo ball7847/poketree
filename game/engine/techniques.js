@@ -148,7 +148,9 @@
  const recipeStatus=()=>"disabled";
  function discover(id,amount=1){
    if(!data.materials[id]||!Number.isSafeInteger(amount)||amount<=0)return false;
-   G.state.materials[id]=(G.state.materials[id]||0)+amount;
+   const total=(G.state.materials[id]||0)+amount;
+   if(!Number.isSafeInteger(total))return false;
+   G.state.materials[id]=total;
    if(!G.state.materialDex.includes(id))G.state.materialDex.push(id);
    G.change("materials");return true;
  }

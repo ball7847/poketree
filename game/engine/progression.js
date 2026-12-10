@@ -6,10 +6,28 @@
  const familyBySpecies=new Map();
  const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트"};
  for(const family of families){
-   for(const species of new Set([family.base,...Object.keys(family.evolutions),
-     ...Object.values(family.evolutions).map(rule=>rule.to),...Object.keys(family.forms)])){
-     if(familyBySpecies.has(species)||!G.db.species[species])throw Error("진화 계열 데이터 오류");
+   const lineage=new Set();
+   let species=family.base;
+   while(species){
+     if(lineage.has(species)||familyBySpecies.has(species)||!G.db.species[species]?.forms?.normal)
+       throw Error("진화 계열 데이터 오류: "+species);
+     lineage.add(species);
      familyBySpecies.set(species,family);
+     const rule=family.evolutions[species];
+     if(!rule)break;
+     if(typeof rule.to!=="string"||!rule.to||!Number.isSafeInteger(rule.level)||rule.level<1)
+       throw Error("진화 조건 오류: "+species);
+     species=rule.to;
+   }
+   for(const source of Object.keys(family.evolutions)){
+     if(!lineage.has(source))throw Error("기본형에서 연결되지 않은 진화: "+source);
+   }
+   for(const [source,forms] of Object.entries(family.forms)){
+     for(const [form,item] of Object.entries(forms)){
+       if(!lineage.has(source)||form==="normal"||!Object.hasOwn(G.db.species[source].forms,form)||
+          !Object.hasOwn(consumableNames,item))
+         throw Error("폼 변경 데이터 오류: "+source+"/"+form);
+     }
    }
  }
  const key=(species,form)=>species+"/"+form;

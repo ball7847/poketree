@@ -20,7 +20,7 @@
    confirm.disabled=true;cards.forEach(card=>card.disabled=true);
    message.textContent="스타팅 포켓몬을 저장 중입니다.";
    const ok=G.state.starterChosen?await G.starter.retry():await G.starter.confirm(selected);
-   if(ok){overlay.hidden=true;return;}
+   if(ok){overlay.hidden=true;$("nav-village").focus();return;}
    if(G.saveGame.phase==="conflict"){
      confirm.textContent="다른 탭에서 선택 완료";
      message.textContent="다른 탭에서 새 진행이 저장되었습니다. 페이지를 새로고침하세요.";

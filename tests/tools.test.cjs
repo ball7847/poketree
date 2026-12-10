@@ -92,3 +92,21 @@ test("save compatibility for old save and offline progress on reload",()=>{
  assert.equal(G.saveGame.restore(legacy),true);
  assert.equal(G.state.toolQueue.length,0);assert.equal(G.state.toolQueueCapacity,3);
 });
+
+test("material gains and crafting refunds refuse unsafe totals before changing inventory",()=>{
+ const {G,now}=boot();
+ resources(G);
+ assert.equal(G.tools.queue("training-band",1,now.value),null);
+ const ore=G.state.materials.ore;
+ assert.equal(G.techniques.discover("ore",Number.MAX_SAFE_INTEGER-ore),true);
+ assert.equal(G.techniques.discover("ore",1),false);
+ const job=G.state.toolQueue[0],leaf=G.state.materials.leaf;
+ assert.match(G.tools.cancel(job.uid,now.value),/수량/);
+ assert.equal(G.state.toolQueue[0],job);
+ assert.equal(G.state.materials.ore,Number.MAX_SAFE_INTEGER);
+ assert.equal(G.state.materials.leaf,leaf);
+ const damaged=JSON.parse(JSON.stringify(G.saveGame.snapshot()));
+ damaged.materials.ore=Number.MAX_SAFE_INTEGER+1;
+ assert.equal(G.saveGame.restore(damaged),false);
+ assert.equal(G.state.materials.ore,Number.MAX_SAFE_INTEGER);
+});

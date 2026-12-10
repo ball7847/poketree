@@ -52,6 +52,11 @@
    }
    if(roster.length>3)return null;
    const materialDex=allowed(raw.materialDex,id=>Object.hasOwn(T.data.materials,id));
+   for(const id of Object.keys(T.data.materials)){
+     if(Object.hasOwn(raw.materials??{},id)&&
+        (!Number.isSafeInteger(raw.materials[id])||raw.materials[id]<0))
+       throw Error("재료 수량 범위 오류");
+   }
    return {
      roster,starterChosen:raw.starterChosen,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
@@ -161,11 +166,8 @@
          }else finish({record:existing,model});
          return;
        }
-       // Reject malformed v4 rather than wiping current-generation progress.
-       if(existing?.payload?.version===VERSION&&existing?.format!==1)
-         throw Error("손상된 신규 세이브");
-       if(existing!==undefined&&(existing.format!==1||!Number.isSafeInteger(existing.revision)||
-          existing.revision<1||existing.payload?.version>VERSION))
+       if(existing!==undefined&&(!existing||existing.format!==1||!Number.isSafeInteger(existing.revision)||
+          existing.revision<1||![1,2,3].includes(existing.payload?.version)))
          throw Error("저장된 게임 데이터 검증 실패");
        const base=existing===undefined?0:existing.revision;
        const fresh={format:1,revision:nextRevision(base),payload:snapshot()};
@@ -264,7 +266,12 @@
      };
    }catch(e){/* Transactional revision checks also cover missed notifications. */}
  }
- const ready=initialize();
+ const startup=window.PokeTreeStartup;
+ const ready=startup?new Promise(resolve=>{
+   window.document.addEventListener("DOMContentLoaded",()=>{
+     resolve(startup.ready&&!startup.failed?initialize():false);
+   },{once:true});
+ }):initialize();
  G.saveGame={snapshot,restore,save,ready,version:VERSION,get message(){return message;},get phase(){return phase;}};
  G.onChange(type=>{if(["roster","level","materials","progression","nickname","tools","regions"].includes(type))G.saveGame.save();});
  window.document?.addEventListener("visibilitychange",()=>{if(window.document.hidden)save();});
