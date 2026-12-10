@@ -4,6 +4,25 @@
   const move=(name,type,category,power,accuracy,target,tags=[],effects={})=>
     Object.freeze({name,type,category,power,accuracy,tags:Object.freeze([target,...tags]),...effects});
   window.POKE_MOVE_DEFINITIONS=Object.freeze({
+
+    SM130201:move("전기쇼크","electric","special",40,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:30}}),
+    QM130101:move("볼부비부비","electric","physical",20,100,"단일-적1체",["접촉","상태이상"],{secondary:{kind:"paralysis",chance:100}}),
+    QM130201:move("일렉트릭네트","electric","special",25,95,"광역-상대",["비접촉","랭크다운"],{hitRank:{rank:{speed:1},chance:100}}),
+    QM130301:move("일렉트릭필드","electric","status",null,null,"필드",["필드"],{terrain:"electric",duration:5}),
+    SM130202:move("10만볼트","electric","special",90,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:50}}),
+    SM180201:move("매혹의보이스","fairy","special",80,100,"단일-적1체",["비접촉","소리","상태이상"],{confuseIfRankRaisedThisRound:true}),
+    QM170301:move("나쁜음모","dark","status",null,null,"자신",["랭크업"],{rank:{spAttack:2}}),
+    SM130203:move("방전","electric","special",80,100,"광역-전체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:30}}),
+    SM180101:move("치근거리기","fairy","physical",90,90,"단일-적1체",["접촉","랭크다운"],{hitRank:{rank:{attack:1},chance:30}}),
+    SM130204:move("번개","electric","special",110,70,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"paralysis",chance:50},weatherAccuracy:{rain:null,sun:50}}),
+    SM130205:move("전자포","electric","special",120,50,"단일-적1체",["비접촉","폭탄","상태이상"],{secondary:{kind:"paralysis",chance:100}}),
+    SM130101:move("볼트태클","electric","physical",120,100,"단일-적1체",["접촉","반동","상태이상"],{recoil:1/3,secondary:{kind:"paralysis",chance:50}}),
+    SM130206:move("거다이만뢰","electric","special",130,100,"단일-적1체",["비접촉","상태이상"],{gmaxParalysis:true}),
+    SM180202:move("다이페어리","fairy","special",130,100,"단일-적1체",["비접촉","필드"],{terrainOnUse:"misty",duration:5}),
+    SM140203:move("사이코키네시스","psychic","special",90,100,"단일-적1체",["비접촉","랭크다운"],{hitRank:{rank:{spDefense:1},chance:50}}),
+    SM140204:move("사이코쇼크","psychic","special",80,100,"단일-적1체",["비접촉"],{defenseStat:"defense"}),
+    SM110205:move("파도타기","water","special",90,100,"광역-전체",["비접촉"]),
+
     SM040101:move("독침","poison","physical",15,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"poison",chance:100}}),
     SM070102:move("더블니들","bug","physical",35,100,"단일-적1체",["비접촉","연속","상태이상"],{hits:{mode:"fixed",count:2},secondary:{kind:"poison",chance:20}}),
     SM030101:move("더블윙","flying","physical",40,90,"단일-적1체",["접촉","연속"],{hits:{mode:"fixed",count:2}}),
