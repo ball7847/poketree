@@ -303,7 +303,10 @@ test("quick/strong slots and first-round precedence with isolated fixtures",()=>
  for(const e of exp.enemies){e.hp=e.maxHp=100000;e.attack=1;e.spAttack=1;}
  const old=Math.random;try{Math.random=()=>.5;G.combat.step(exp);assert.equal(a.pp,150);
  let n=0;while(exp.round===1&&n++<20)G.combat.step(exp);
- assert.equal(exp.plans.get(a).moveId,"SM010101");assert.equal(a.pp,50);
+ assert.equal(exp.plans.get(a).moveId,"SM010101");
+ let guard=0;
+ while(exp.mode==="combat"&&exp.round===2&&a.pp===150&&guard++<20)G.combat.step(exp);
+ assert.equal(a.pp,50);
  }finally{Math.random=old;}
 });
 
