@@ -22,7 +22,7 @@ test("former six demo species retain national catalog values",()=>{
   assert.ok(actual,id);
   assert.equal(actual.dex,source.dex,id);
   if(id==="rattata"){
-   assert.deepEqual(actual.forms.normal.abilities.map(a=>a.id),["guts","hustle"]);
+   assert.deepEqual(Array.from(actual.forms.normal.abilities.map(a=>a.id)),["guts","hustle"]);
    assert.equal(JSON.stringify(actual.forms.alola),JSON.stringify(source.forms.alola));
   }else{
    assert.equal(JSON.stringify(actual.forms.normal),JSON.stringify(source.forms.normal),id+"/normal");
