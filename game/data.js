@@ -74,6 +74,10 @@ window.POKE_DATA = Object.freeze({
     dusk:{name:"어둑시니숲",levelRange:[10,25],mainTypes:["노말","악","고스트"],unlock:{type:"steps",region:"apple",count:150},start:null,locations:{},demoContent:false},
     deep:{name:"깊은굴",levelRange:[12,26],mainTypes:["땅","바위","강철"],unlock:{type:"boss",region:"spark"},start:null,locations:{},demoContent:false}
   },
-  // No starter party is granted automatically. Selection happens after save initialization.
-  demoParty: []
+  // Historical demo reference only; the real new-game roster is empty.
+  demoParty: [
+    { id: "partner1", species: "pikachu", name: "피카츄", moves: [] },
+    { id: "partner2", species: "eevee", name: "이브이", moves: [] },
+    { id: "partner3", species: "pidgey", name: "구구", moves: [] }
+  ]
 });
