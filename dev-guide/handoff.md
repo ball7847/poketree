@@ -1,4 +1,15 @@
-# 2026-12-10 이브이 계열 구현 중 — 병합 및 배포 전 검증 필수
+# 2026-12-10 이브이 계열 정식 릴리스 — 기능·CI·Pages 검증 완료
+
+- **기능 PR #27**: https://github.com/ball7847/poketree/pull/27 — `main` 병합 성공. 기능 병합 SHA `c2e2efbc5023d43f0a0d9bf761be13721ed91080`.
+- **최종 기능 브랜치 CI**: https://github.com/ball7847/poketree/actions/runs/48532247137 — 성공. **기능 main 검증/정식 Pages 배포**: https://github.com/ball7847/poketree/actions/runs/48532595026 — 성공. Node **284/284 통과**, 실패·스킵 0. Chromium UI/전투/저장·다중탭·오프라인·실제 이전 빌드 저장 호환성 통과.
+- Pages 8개 공개 경로 `HTTP 200` 및 `deploy-revision.txt` = `c2e2efbc5023d43f0a0d9bf761be13721ed91080`을 공식 배포 Actions에서 확인. 게임: https://ball7847.github.io/poketree/game/ . 이 문서는 기능 배포 결과 기록이며 추후 문서 전용 PR이 병합되면 최신 main 리비전은 별도로 확인해야 한다.
+- 사용자 확정 **9종·10폼, 고유 특성 17종, 아이템 진화/폼체인지 경로 10개, 공통 기술 15개, 진화·폼 전용 Lv1 기술 27개 배정** 반영. 기존 실행 기술 113개 + 신규 고유 정의 27개 = **총 140개(QM 40, SM 100)**. 동일 섀도볼은 두 포켓몬이 단일 ID 공유. 원본 전국도감 1,025종/원본 기술 937개, 저장 v4 규칙과 기존 기술 효과 보존.
+- 구현 상세: `game/data/{species,moves,techniques}.js`, `game/engine/{progression,techniques,move-tags,move-effects,battle-status,combat,damage,tools}.js`, `tests/eevee-family.test.cjs`(신규 18건 및 기존 회귀 수정). 하품·도우미·희망사항·아쿠아링, 헤롱헤롱/반사/날씨 특성, 프리즈드라이 상성, 속임수 공격 참조, 탁쳐서떨구기 전투 중 도구 효과만 제거(저장되는 소유·장착 데이터 무손실), 거다이포옹/다이어택 독립 강공, 백색떡 역폼변경.
+- 사용자 승인 원본 값과 기술 ID는 `dev-guide/design-summary.md` 최신 이브이 확정 명세 및 `game/data/moves.js`를 함께 참조. 획득처·알·보스·지역 출현 등 별도 미승인 게임 콘텐츠를 임의 추가하지 않음.
+
+---
+
+# 2026-12-10 이브이 계열 개발 당시 검증 체크포인트 (완료 이력)
 
 - 사용자 최종 개발 전체 승인. 개발 브랜치 `feature/eevee-family-approved-20261210`, 초안 PR [#27](https://github.com/ball7847/poketree/pull/27). 기준 main `15dacca7efbb91e20885c9e064c1e402b53834cb`. **전체 CI, 이전 저장 v4·브라우저 호환 검증, PR 병합, Pages 배포가 실제 확인되기 전에는 완료로 표기하지 말 것.**
 - 승인 데이터 전체: [design-summary.md](design-summary.md)의 최신 이브이 9종·10폼, 17특성, 10전환, 공통 기술15/전용 기술27개 배정 및 기존 원본 유지 규칙. 작업 브랜치는 game/data/{species,moves,techniques}.js 및 game/engine/{progression,techniques,move-tags,move-effects,battle-status,combat,damage}.js, tests/*.test.cjs를 갱신함.
