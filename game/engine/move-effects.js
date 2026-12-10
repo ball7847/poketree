@@ -13,9 +13,14 @@
     const r=rng();
     return r<.35?2:r<.70?3:r<.85?4:5;
   }
-  function resolve(move,weather){
+  function resolve(move,weather,terrain){
     const variant=move?.weatherVariants?.[weather?.kind];
-    return variant?{...move,...variant}:move;
+    const result=variant?{...move,...variant}:move;
+    if(result?.terrainPulse&&terrain&&terrain.kind&&terrain.kind!=="none"){
+      const types={electric:"electric",grassy:"grass",psychic:"psychic",misty:"fairy"};
+      return types[terrain.kind]?{...result,type:types[terrain.kind],power:100}:result;
+    }
+    return result;
   }
   const teams=(exp,user)=>user.side==="ally"?[exp.party,exp.enemies]:[exp.enemies,exp.party];
   function addHazard(exp,side,hazard){
@@ -44,7 +49,7 @@
     window.PokeTree.record(exp,user.name+" · 충전 취소 (PP 반환)");
   }
   function execute(exp,user,plan,applyFaint){
-    const G=window.PokeTree,move=resolve(plan.move,exp.weather),charging=user.charge;
+    const G=window.PokeTree,move=resolve(plan.move,exp.weather,exp.terrain),charging=user.charge;
     const release=charging?.move===plan.move;
     const repeating=!!user.battleStatus?.volatile?.repeat&&user.battleStatus.volatile.repeat.moveId===plan.moveId;
     // Every recoil attack is single-target in PokeTree, including originally
@@ -75,10 +80,22 @@
     if(move.thawSelf)S.thawFromFire(user);
     G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":repeating?" 연속행동 (PP 변화 없음)":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const [allies]=teams(exp,user);
+    if(move.effect==="ward"){
+      const side=user.side;
+      (exp.protection||(exp.protection={}))[side]=exp.round;
+      const screens=exp.screens||(exp.screens={});
+      screens[side]={reflect:move.ward.duration,light:move.ward.duration};
+      G.record(exp,user.name+" · 아군 전체 방어, 리플렉터·빛의장막 설치 (2라운드)");
+      return {failed:false};
+    }
     let activated=false;
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){
+      if(target.side!==user.side&&exp.protection?.[target.side]===exp.round){
+        G.record(exp,target.name+" · 다이월로 기술 차단");
+        activated=true;continue;
+      }
       // Psychic Terrain protects grounded foes from positive-priority attacks.
       if(exp.terrain?.kind==="psychic"&&move.priority>0&&
          (["enemy","twoEnemies"].includes(move.target))&&S.grounded(target)){
@@ -96,6 +113,9 @@
       if(move.effect==="rank"){
         for(const change of (exp.weather?.kind==="sun"&&move.sunRanks?move.sunRanks:move.ranks||[move.rank])){
           S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");
+        }
+        if(move.selfDebuff)for(const change of move.selfDebuff){
+          S.rank(user,change.stat,change.stages);G.record(exp,user.name+"의 "+change.stat+" 랭크 변화");
         }
         continue;
       }
@@ -118,7 +138,7 @@
           G.record(exp,move.name+" · "+(i+1)+"타 빗나감 · 연속 공격 종료");break;
         }
         // Confirmed PokeTree rule: run every hit, even after reaching 0 HP.
-        const result=D.roll(user,target,{move,weather:exp.weather,terrain:exp.terrain,onAbility:(unit,name)=>G.record(exp,unit.name+" · "+name+" 발동")});
+        const result=D.roll(user,target,{move,weather:exp.weather,terrain:exp.terrain,screens:exp.screens,onAbility:(unit,name)=>G.record(exp,unit.name+" · "+name+" 발동")});
         const actual=Math.min(target.hp,result.damage);
         target.hp=Math.max(0,target.hp-result.damage);
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
@@ -134,6 +154,12 @@
           const amount=move.tags?.includes("흡수")?Math.floor(actual*move.drain):Math.max(1,Math.floor(actual*move.drain));
           const recovered=Math.min(user.maxHp-user.hp,amount);
           user.hp+=recovered;G.record(exp,user.name+" HP "+recovered+" 흡수");
+        }
+        if(move.spin&&actual>0){
+          S.rank(user,"speed",1);
+          const v=S.ensure(user).volatile;delete v.bind;delete v.trap;
+          for(const key of [...(exp.hazards?.keys()||[])])if(key.startsWith(user.side+":"))exp.hazards.delete(key);
+          G.record(exp,user.name+" · 고속스핀: 스피드 +1 및 아군 진영 장판 해제");
         }
         if(move.effect==="recoil")recoil+=actual;
       }
