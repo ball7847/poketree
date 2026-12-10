@@ -4,7 +4,7 @@ function boot(){
  const ctx={window:{indexedDB:store,addEventListener(){}},performance:{now:()=>0},Date,console,Set,Map,Math};
  const context=vm.createContext(ctx);
  const scripts=["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"];
- for(const script of scripts){vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",script),"utf8"),context,{filename:script});if(script==="data/moves.js")require("./fixtures/retired-moves.cjs")(context);if(script==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(context);}
+ for(const script of scripts){{vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",script),"utf8"),context,{filename:script});if(script==="engine/core.js")require("./fixtures/legacy-party.cjs")(context.window.PokeTree);}if(script==="data/moves.js")require("./fixtures/retired-moves.cjs")(context);if(script==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(context);}
  return {G:ctx.window.PokeTree,store};
 }
 test("individual learning and equipment do not share state or reset PP",()=>{

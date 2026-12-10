@@ -3,7 +3,7 @@ function boot(fixture=true){
   const ctx={window:{},performance:{now:()=>0},Date,console,Set,Map,Math};
   const cx=vm.createContext(ctx);
   for(const p of ["data/national-catalog.js","data/species.js","data/provenance.js","data/natures.js","data/type-chart.js","data.js","engine/move-tags.js","data/moves.js","data/imported-techniques.js","data/techniques.js","data/tools.js","engine/experience.js","engine/pokemon.js","engine/damage.js","engine/battle-status.js","engine/core.js","engine/techniques.js","engine/regions.js","engine/tools.js","engine/save.js","engine/battle-experience.js","engine/targeting.js","engine/move-effects.js","engine/combat.js","engine/exploration.js"]){
-    vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});
+    {vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",p),"utf8"),cx,{filename:p});if(p==="engine/core.js")require("./fixtures/legacy-party.cjs")(cx.window.PokeTree);}
     if(fixture&&p==="data/moves.js")require("./fixtures/retired-moves.cjs")(cx);
     if(fixture&&p==="data/techniques.js")require("./fixtures/approved-learnsets.cjs")(cx);
   }

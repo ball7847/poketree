@@ -12,7 +12,7 @@ function boot(raw,db=memoryIndexedDB()){
  const W={indexedDB:db,localStorage:{getItem:()=>raw&&JSON.stringify(raw)},addEventListener(){}};
  const math=Object.create(Math);math.random=()=>0;
  const ctx=vm.createContext({window:W,performance:{now:()=>0},Math:math,console});
- for(const [,file] of scripts)vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),ctx,{filename:file});
+ for(const [,file] of scripts){vm.runInContext(fs.readFileSync(path.join(root,file),"utf8"),ctx,{filename:file});if(file==="engine/core.js")require("./fixtures/legacy-party.cjs")(ctx.window.PokeTree);}
  return {G:W.PokeTree,W,db,roll:n=>{math.random=()=>n;}};
 }
 
