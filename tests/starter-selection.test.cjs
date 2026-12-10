@@ -18,6 +18,7 @@ async function putRecord(db,payload,revision=3){
  await new Promise((resolve,reject)=>{const tx=conn.transaction(["saves"],"readwrite");
    tx.oncomplete=resolve;tx.onabort=reject;
    tx.objectStore("saves").put({format:1,revision,payload},"poketree-save-v1");
+   tx.objectStore("saves").get("poketree-save-v1");
  });
 }
 test("fresh v4 account has zero roster and blocks auto-granted partners",async()=>{

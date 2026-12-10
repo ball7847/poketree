@@ -1,7 +1,7 @@
-/* Legacy engine scenarios explicitly create a demo party; shipping builds never do. */
+/* Legacy engine regressions use explicit test-only party (not the new-game roster). */
 module.exports=function legacyParty(G){
- const demos=[["partner1","pikachu","hardy"],["partner2","eevee","adamant"],["partner3","pidgey","timid"]];
- const party=demos.map(([id,species,nature])=>({id,species,nature,moves:[]}));
- for(const p of party)G.state.roster.push(G.Pokemon.create({...p,level:5,side:"ally"}));
+ const natures=["hardy","adamant","timid"];
+ G.db.demoParty.forEach((p,i)=>G.state.roster.push(
+   G.Pokemon.create({...p,level:5,nature:natures[i]||"hardy",side:"ally"})));
  G.state.starterChosen=true;
 };
