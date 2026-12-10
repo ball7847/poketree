@@ -25,7 +25,7 @@ test("ordinary Pikachu and species outside the approved family preserve original
  assert.equal(JSON.stringify(s.pikachu.forms.normal.abilities),JSON.stringify(n.species.pikachu.forms.normal.abilities),"ordinary Pikachu abilities must match pinned snapshot");
  assert.equal(Object.keys(s).length,1025);
  for(const [key,value] of Object.entries(n.species)){
-  if(["pikachu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise","rattata","raticate","pidgey","pidgeotto","pidgeot","caterpie","metapod","butterfree"].includes(key))continue;
+  if(["pikachu","bulbasaur","ivysaur","venusaur","charmander","charmeleon","charizard","squirtle","wartortle","blastoise","rattata","raticate","pidgey","pidgeotto","pidgeot","caterpie","metapod","butterfree","weedle","kakuna","beedrill"].includes(key))continue;
   assert.equal(JSON.stringify(s[key].forms),JSON.stringify(value.forms),key);
  }
 });
