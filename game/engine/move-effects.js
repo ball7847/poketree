@@ -15,7 +15,10 @@
   }
   function resolve(move,weather,terrain,user){
     const variant=move?.weatherVariants?.[weather?.kind];
-    const result=variant?{...move,...variant}:move;
+    let result=variant?{...move,...variant}:move;
+    if(result?.weatherAccuracy&&Object.hasOwn(result.weatherAccuracy,weather?.kind)){
+      result={...result,accuracy:result.weatherAccuracy[weather.kind]};
+    }
     if(result?.terrainPulse&&user&&S.grounded(user)&&terrain&&terrain.kind&&terrain.kind!=="none"){
       const types={electric:"electric",grassy:"grass",psychic:"psychic",misty:"fairy"};
       return types[terrain.kind]?{...result,type:types[terrain.kind],power:100}:result;
@@ -71,7 +74,7 @@
     }
     if(!chosen.length){if(release)cancelCharge(exp,user);return {failed:true,reason:"no-target"};}
     if(!quick&&!release&&!repeating)user.pp-=100;
-    if(!release&&move.charge&&move.charge.skipWeather!==exp.weather?.kind){
+    if(!release&&move.charge&&(!move.charge.skipWeather||move.charge.skipWeather!==exp.weather?.kind)){
       user.charge={move:plan.move,moveId:plan.moveId,paid:100};
       G.record(exp,user.name+" · "+move.name+" 충전 시작 (PP -100)");
       return {failed:false,charging:true};
@@ -80,6 +83,13 @@
     if(move.thawSelf)S.thawFromFire(user);
     G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":repeating?" 연속행동 (PP 변화 없음)":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const [allies]=teams(exp,user);
+    if(move.effect==="tailwind"){
+      const state=exp.tailwind||(exp.tailwind={});
+      state[user.side]={remaining:move.tailwind.duration,multiplier:move.tailwind.multiplier};
+      exp.tailwindDirty=true;
+      G.record(exp,user.name+" · 순풍 4라운드 (스피드 ×2)");
+      return {failed:false};
+    }
     if(move.effect==="ward"){
       const side=user.side;
       (exp.protection||(exp.protection={}))[side]=exp.round;
@@ -90,7 +100,7 @@
     }
     let activated=false,blockedByWard=false,successfulSelfFaint=false;
     const faintCandidates=new Set();
-    let recoil=0;
+    let recoil=0,damaged=false;
     for(const target of chosen){
       if(target.side!==user.side&&exp.protection&&exp.round!=null&&exp.protection[target.side]===exp.round){
         G.record(exp,target.name+" · 다이월로 기술 차단");
@@ -150,6 +160,7 @@
         const actual=Math.min(target.hp,result.damage);
         if(move.selfFaintOnHit&&result.effectiveness!==0)successfulSelfFaint=true;
         target.hp=Math.max(0,target.hp-result.damage);
+        if(actual>0)damaged=true;
         if(move.type==="fire"&&result.effectiveness>0&&S.thawFromFire(target))
           G.record(exp,target.name+" 얼음 상태 해제 (불꽃 기술)");
         G.record(exp,move.name+" → "+target.name+" "+(i+1)+"타 · "+actual+" 피해"+(result.critical?" · 급소":""));
@@ -158,6 +169,9 @@
         if(actual>0&&target.hp>0&&move.flinch&&Math.random()*100<move.flinch&&!exp.order?.slice(0,exp.turnIndex).includes(target))S.ensure(target).volatile.flinch=true;
         if(actual>0&&target.hp>0&&move.hitRank&&Math.random()*100<move.hitRank.chance){
           for(const change of move.hitRank.ranks){S.rank(target,change.stat,change.stages);G.record(exp,target.name+"의 "+change.stat+" 랭크 변화");}
+        }
+        if(actual>0&&move.selfHitRank&&Math.random()*100<move.selfHitRank.chance){
+          for(const change of move.selfHitRank.ranks){S.rank(user,change.stat,change.stages);G.record(exp,user.name+"의 "+change.stat+" 랭크 변화");}
         }
         if(move.effect==="drain"&&actual>0){
           const amount=move.tags?.includes("흡수")?Math.floor(actual*move.drain):Math.max(1,Math.floor(actual*move.drain));
@@ -190,6 +204,7 @@
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
     }
+    if(move.rechargeOnDamage&&damaged)S.ensure(user).volatile.recharge=true;
     if(move.repeatTurns){
       const v=S.ensure(user).volatile;
       if(!repeating)v.repeat={moveId:plan.moveId,remaining:move.repeatTurns[Math.floor(Math.random()*move.repeatTurns.length)]};
