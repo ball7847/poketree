@@ -36,8 +36,8 @@ test("Caterpie 3 species and Gmax stats, growth, genders, weight, traits and imm
 test("All 11 new move IDs, exact PP slot classes and approved side effects",()=>{
  const w=boot(),G=w.PokeTree,m=w.POKE_MOVES;
  for(const id of newIds)assert.ok(m[id],id);
- assert.equal(Object.keys(m).filter(id=>id.startsWith("QM")).length,27);
- assert.equal(Object.keys(m).filter(id=>id.startsWith("SM")).length,69);
+ assert.equal(Object.keys(m).filter(id=>id.startsWith("QM")).length,31);
+ assert.equal(Object.keys(m).filter(id=>id.startsWith("SM")).length,82);
  for(const [i,id] of ids.entries())assert.equal(G.Pokemon.create({id:"c"+i,species:"caterpie",level:level[i]}).learnedMoves.includes(id),true,id);
  assert.equal(m.SM140201.secondary.chance,30);assert.equal(m.SM140202.secondary.chance,30);
  assert.equal(m.SM070202.hitRank.chance,30);assert.equal(m.SM120204.hitRank.chance,30);
