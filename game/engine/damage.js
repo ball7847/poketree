@@ -90,7 +90,7 @@
         }
       }
     }
-    if(screens&&move?.damageType!=="fixed"){
+    if(screens&&attacker.side!==defender.side&&move?.damageType!=="fixed"){
       const wall=screens[defender.side];
       if(wall?.[damageType==="physical"?"reflect":"light"]>0)damage=Math.floor(damage*.5);
     }

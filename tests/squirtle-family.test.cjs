@@ -87,8 +87,8 @@ test("shell smash self debuffs, rain weather, terrain pulse and rapid spin clean
  assert.equal(S.ensure(a).ranks.attack,2);assert.equal(S.ensure(a).ranks.spAttack,2);
  assert.equal(S.ensure(a).ranks.speed,2);assert.equal(S.ensure(a).ranks.defense,-1);assert.equal(S.ensure(a).ranks.spDefense,-1);
  use("QM110301",a);assert.equal(exp.weather.kind,"rain");assert.equal(exp.weather.remaining,5);
- exp.terrain={kind:"electric",remaining:2};assert.equal(M.resolve(W.POKE_MOVES.SM010202,null,exp.terrain).type,"electric");
- assert.equal(M.resolve(W.POKE_MOVES.SM010202,null,exp.terrain).power,100);
+ exp.terrain={kind:"electric",remaining:2};assert.equal(M.resolve(W.POKE_MOVES.SM010202,null,exp.terrain,a).type,"electric");
+ assert.equal(M.resolve(W.POKE_MOVES.SM010202,null,exp.terrain,a).power,100);
  exp.hazards.set("ally:vine-lash",{side:"ally",duration:4});
  roll(0);b.hp=b.maxHp=100000;
  use("QM010103");assert.equal(S.ensure(a).ranks.speed,3);assert.equal(exp.hazards.size,0);
@@ -158,4 +158,53 @@ test("gmax cannonade and max steelspike preserve established side-effect rules",
  assert.equal(S.ensure(a).ranks.defense,1);assert.equal(S.ensure(c).ranks.defense,1);
  assert.ok(exp.hazards.has("enemy:cannonade"));
  const hp=b.hp;M.endRoundHazards(exp,()=>{});assert.equal(b.hp,hp-Math.floor(b.maxHp/6));
+});
+
+test("terrain pulse leaves flying attacker unboosted",()=>{
+ const {G,W}=boot(),M=W.PokeMoveEffects;
+ const fly=G.Pokemon.create({id:"fly",species:"pidgey"});
+ const water=G.Pokemon.create({id:"water",species:"squirtle"});
+ const terrain={kind:"electric",remaining:2},move=W.POKE_MOVES.SM010202;
+ assert.equal(M.resolve(move,null,terrain,fly).type,"normal");
+ assert.equal(M.resolve(move,null,terrain,fly).power,50);
+ assert.equal(M.resolve(move,null,terrain,water).type,"electric");
+ assert.equal(M.resolve(move,null,terrain,water).power,100);
+});
+test("max guard blocks secondary side-effects while paying PP",()=>{
+ const {G,W,roll}=boot(),M=W.PokeMoveEffects,S=W.PokeBattleStatus;
+ const a=G.Pokemon.create({id:"a",species:"blastoise",form:"gmax",level:60});
+ const e=G.Pokemon.create({id:"e",species:"venusaur",form:"gmax",level:60,side:"enemy"});
+ const exp={round:1,party:[a],enemies:[e],logs:[],screens:{},protection:{}};
+ a.pp=100;M.execute(exp,a,{moveId:"SM010304",move:W.POKE_MOVES.SM010304},()=>{});
+ e.pp=100;roll(0);
+ const out=M.execute(exp,e,{moveId:"SM040202",move:W.POKE_MOVES.SM040202,targetId:"a"},()=>{});
+ assert.equal(out.blocked,true);assert.equal(e.pp,0);
+ assert.equal(S.ensure(e).ranks.spAttack,0);
+ e.pp=100;
+ const fire=M.execute(exp,e,{moveId:"SM120203",move:W.POKE_MOVES.SM120203,targetId:"a"},()=>{});
+ assert.equal(fire.blocked,true);
+ assert.ok(!exp.hazards?.size);
+});
+test("combat round timing: max guard protects basic attacks and screens expire after next round",()=>{
+ const {G,W}=boot();
+ const a=G.Pokemon.create({id:"guard-unit",species:"blastoise",form:"gmax",level:50});
+ G.state.roster[0]=a;
+ assert.equal(G.techniques.equip(a,"SM010304",1),null);
+ assert.equal(G.exploration.start("windy",[a.id]),null);
+ const exp=G.state.regions.windy;G.combat.start(exp);
+ const e=exp.enemies[0];e.hp=e.maxHp=100000;e.attack=1;e.spAttack=1;e.moves=[null,null];e.pp=0;
+ for(const foe of exp.enemies.slice(1)){foe.hp=0;}
+ a.hp=a.maxHp;a.pp=100;
+ // Refresh the first round frozen plan for the confirmed equipped strong move.
+ exp.plans.set(a,{moveId:"SM010304",move:W.POKE_MOVES.SM010304});
+ exp.order=[a,e];exp.turnIndex=0;exp.tiebreak=new Map([[a,0],[e,1]]);
+ G.combat.step(exp);
+ assert.equal(exp.protection.ally,1);
+ const hp=a.hp;
+ G.combat.step(exp);
+ assert.equal(a.hp,hp);assert.equal(exp.screens.ally.reflect,1);
+ G.combat.step(exp);
+ G.combat.step(exp);
+ assert.equal(exp.screens.ally,undefined);
+ assert.equal(exp.round,2);
 });

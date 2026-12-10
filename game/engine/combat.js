@@ -159,7 +159,7 @@
       const plan=exp.plans.get(unit);
       if(plan&&(unit.charge||unit.battleStatus?.volatile?.repeat||plan.move.usage==="quick"||unit.pp>=100)){
         // Select the target NOW using current HP, status and living members.
-        const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather,exp.terrain)});
+        const withTarget=T.selectTarget(exp,unit,{...plan,move:M.resolve(plan.move,exp.weather,exp.terrain,unit)});
         if(withTarget)M.execute(exp,unit,{...withTarget,move:plan.move},u=>handleFaint(exp,u));
         else if(unit.charge)M.cancelCharge(exp,unit);
         else record(exp,unit.name+" · 대상 없음 · 행동 실패 (PP 유지)");

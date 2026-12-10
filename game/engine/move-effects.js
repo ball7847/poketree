@@ -13,10 +13,10 @@
     const r=rng();
     return r<.35?2:r<.70?3:r<.85?4:5;
   }
-  function resolve(move,weather,terrain){
+  function resolve(move,weather,terrain,user){
     const variant=move?.weatherVariants?.[weather?.kind];
     const result=variant?{...move,...variant}:move;
-    if(result?.terrainPulse&&terrain&&terrain.kind&&terrain.kind!=="none"){
+    if(result?.terrainPulse&&user&&S.grounded(user)&&terrain&&terrain.kind&&terrain.kind!=="none"){
       const types={electric:"electric",grassy:"grass",psychic:"psychic",misty:"fairy"};
       return types[terrain.kind]?{...result,type:types[terrain.kind],power:100}:result;
     }
@@ -49,7 +49,7 @@
     window.PokeTree.record(exp,user.name+" · 충전 취소 (PP 반환)");
   }
   function execute(exp,user,plan,applyFaint){
-    const G=window.PokeTree,move=resolve(plan.move,exp.weather,exp.terrain),charging=user.charge;
+    const G=window.PokeTree,move=resolve(plan.move,exp.weather,exp.terrain,user),charging=user.charge;
     const release=charging?.move===plan.move;
     const repeating=!!user.battleStatus?.volatile?.repeat&&user.battleStatus.volatile.repeat.moveId===plan.moveId;
     // Every recoil attack is single-target in PokeTree, including originally
@@ -88,13 +88,13 @@
       G.record(exp,user.name+" · 아군 전체 방어, 리플렉터·빛의장막 설치 (2라운드)");
       return {failed:false};
     }
-    let activated=false;
+    let activated=false,blockedByWard=false;
     const faintCandidates=new Set();
     let recoil=0;
     for(const target of chosen){
       if(target.side!==user.side&&exp.protection&&exp.round!=null&&exp.protection[target.side]===exp.round){
         G.record(exp,target.name+" · 다이월로 기술 차단");
-        activated=true;continue;
+        blockedByWard=true;continue;
       }
       // Psychic Terrain protects grounded foes from positive-priority attacks.
       if(exp.terrain?.kind==="psychic"&&move.priority>0&&
@@ -165,6 +165,7 @@
       }
       if(target.hp===0)faintCandidates.add(target);
     }
+    if(!activated&&blockedByWard)return {failed:false,blocked:true};
     if(!activated){
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
       return {failed:true,reason:"blocked"};
