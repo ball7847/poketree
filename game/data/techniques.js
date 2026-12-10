@@ -8,7 +8,12 @@
  const shared=Object.freeze(ids.map((id,index)=>Object.freeze([id,levels[index]])));
  const fireIds=["QM010102","SM100201","QM010302","SM160201","SM060101","SM010201","SM100202","QM160301","SM030201","SM030301","SM100203","SM050101","SM160101","SM100101","SM120202"];
  const fireShared=Object.freeze(fireIds.map((id,index)=>Object.freeze([id,levels[index]])));
+ const waterIds=["QM010101","SM110201","QM010103","SM110202","QM090301","QM110301","SM170201","QM010303","SM020201","SM150201","SM020101","SM090201","SM010202","SM020202","SM110203"];
+ const waterShared=Object.freeze(waterIds.map((id,index)=>Object.freeze([id,levels[index]])));
  window.POKE_GAME_LEARNSETS=Object.freeze({
+   squirtle:{normal:{level:waterShared}},
+   wartortle:{normal:{level:waterShared,previous:["squirtle","normal"]}},
+   blastoise:{normal:{level:waterShared,previous:["wartortle","normal"]},mega:{baseForm:"normal"},gmax:{baseForm:"normal",formOnly:[["SM110204",1],["SM010304",1],["SM090202",1]]}},
    charmander:{normal:{level:fireShared}},
    charmeleon:{normal:{level:fireShared,previous:["charmander","normal"]}},
    charizard:{normal:{level:fireShared,previous:["charmeleon","normal"]},"mega-x":{baseForm:"normal"},"mega-y":{baseForm:"normal"},gmax:{baseForm:"normal",formOnly:[["SM100204",1],["SM030202",1],["SM160202",1]]}},

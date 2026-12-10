@@ -3,7 +3,7 @@
 (()=>{
  "use strict";
  const targets=Object.freeze({"광역-전체":"others","광역-아군":"allies","광역-상대":"enemies","단일-아군1체":"otherAlly","단일-적1체":"enemy","단일-적2체":"twoEnemies","자신":"self","필드":"field"});
- const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판","풀죽음","연속행동","혼란","반동"]);
+ const names=Object.freeze(["접촉","비접촉","베기","소리","선공기",...Object.keys(targets),"연속","급소","랭크업","랭크다운","가루","상태이상","회복","날씨","폭탄","흡수","충전","장판","풀죽음","연속행동","혼란","반동","파동","방어막"]);
  const stats=["attack","defense","spAttack","spDefense","speed","accuracy","evasion"];
  const fail=message=>{throw Error("기술 태그 오류: "+message);};
  const has=(move,tag)=>Array.isArray(move?.tags)&&move.tags.includes(tag);
@@ -44,6 +44,12 @@
    if(h("연속행동")!==!!raw.repeatTurns||raw.repeatTurns&&(!damage||!Array.isArray(raw.repeatTurns)||raw.repeatTurns.join()!=="2,3"||!h("단일-적1체")))fail("연속행동");
    if(h("혼란")!==!!raw.selfConfusion||raw.selfConfusion&&!raw.repeatTurns)fail("자신 혼란");
    if(raw.removeType&&(!h("회복")||!Object.hasOwn(window.POKE_TYPE_CHART,raw.removeType)||!h("자신")))fail("타입 제거");
+   if(raw.spin!==undefined&&(raw.spin!==true||!damage||!h("단일-적1체")))fail("고속스핀");
+   if(raw.selfDebuff&&(!h("랭크업")||damage))fail("복합 랭크 변화");
+   if(raw.attackStat!==undefined&&(raw.attackStat!=="defense"||!damage||raw.category!=="physical"))fail("방어 기반 공격");
+   if(raw.terrainPulse!==undefined&&(raw.terrainPulse!==true||!damage||raw.category!=="special"))fail("필드의파동");
+   if(raw.hpScaledPower!==undefined&&(!damage||!positive(raw.hpScaledPower)))fail("HP 비례 위력");
+   if(h("방어막")!==!!raw.ward||raw.ward&&(!(!damage&&h("광역-아군")&&h("선공기")&&raw.ward.duration===2&&raw.ward.physical===.5&&raw.ward.special===.5)))fail("다이월");
    if(raw.enemyRank&&(!damage||!h("랭크다운")))fail("진영 랭크다운");
    if(raw.allyRank&&(!damage||!h("랭크업")))fail("진영 랭크업");
    if(h("회복")!==!!raw.healByWeather||raw.healByWeather&&(!raw.healByWeather.default||
@@ -68,7 +74,7 @@
    if(["effect","target","ranks","sunStages","sunRanks","fixedHits","criticalAgainstTypes","criticalAlways","criticalRankBonus","hitCount","criticalTypes"].some(k=>Object.hasOwn(raw,k)))fail("파생 필드 직접 지정");
    const rank=h("랭크업")||h("랭크다운"),damage=raw.category!=="status";
    const primary=["랭크업","랭크다운","상태이상","회복","날씨"].filter(h);
-   if(!damage&&(primary.length!==1||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
+   if(!damage&&(primary.length!==(h("방어막")?0:1)||["흡수","충전","장판"].some(h)))fail("변화 기술 효과");
    if(damage&&((rank&&!raw.hitRank&&!raw.allyRank&&!raw.enemyRank)||h("회복")||h("날씨")))fail("공격 기술 부가 효과");
    if((targetTags[0]==="필드")!==h("날씨"))fail("필드/날씨 대상");
    validateEffects(raw,h,damage);
@@ -96,7 +102,7 @@
    }else if(Object.hasOwn(raw,"critical"))fail("급소 태그 누락");
    if(!rank&&(Object.hasOwn(raw,"rank")||Object.hasOwn(raw,"conditions")))fail("랭크 태그 누락");
    const {rank:rankMap,conditions,hits:hitSpec,critical:critSpec,...fields}=raw;
-   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":h("반동")?"recoil":"damage"):(rank?"rank":h("회복")?"heal":h("날씨")?"weather":"status")};
+   const result={...fields,tags:Object.freeze([...raw.tags]),priority:h("선공기")?raw.priority:0,target:targets[targetTags[0]],effect:damage?(h("흡수")?"drain":h("연속")?"multi":h("반동")?"recoil":"damage"):(h("방어막")?"ward":rank?"rank":h("회복")?"heal":h("날씨")?"weather":"status")};
    if(damage)result.damageType=damageType;
    if(fixedDamage)result.fixedDamage=fixedDamage;
    if(h("연속")){
@@ -115,6 +121,7 @@
    if(rank&&!damage){
      const sign=h("랭크업")?1:-1;
      result.ranks=Object.freeze(rankList(rankMap,sign));
+     if(raw.selfDebuff)result.selfDebuff=Object.freeze(rankList(raw.selfDebuff,-1));
      if(conditions!==undefined){
        if(!conditions||typeof conditions!=="object"||Object.keys(conditions).some(k=>k!=="sun")||!conditions.sun||Object.keys(conditions.sun).some(k=>k!=="rank"))fail("지원하지 않는 조건");
        result.sunRanks=Object.freeze(rankList(conditions.sun.rank,sign));

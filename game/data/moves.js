@@ -40,7 +40,24 @@
     SM100101:move("플레어드라이브","fire","physical",120,100,"단일-적1체",["접촉","반동","상태이상"],{recoil:1/3,thawSelf:true,secondary:{kind:"burn",chance:30}}),
     SM100204:move("거다이옥염","fire","special",130,100,"단일-적1체",["비접촉","장판"],{hazard:{id:"wildfire",duration:4,immuneType:"fire",damage:{source:"targetMaxHp",numerator:1,denominator:6}}}),
     SM030202:move("다이제트","flying","special",130,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{speed:1}}),
-    SM160202:move("다이드라군","dragon","special",130,100,"단일-적1체",["비접촉","랭크다운"],{enemyRank:{attack:1}})
+    SM160202:move("다이드라군","dragon","special",130,100,"단일-적1체",["비접촉","랭크다운"],{enemyRank:{attack:1}}),
+    SM110201:move("물대포","water","special",40,100,"단일-적1체",["비접촉"]),
+    QM010103:move("고속스핀","normal","physical",50,100,"단일-적1체",["접촉"],{spin:true}),
+    SM110202:move("물의파동","water","special",60,100,"단일-적1체",["비접촉","파동","상태이상"],{secondary:{kind:"confusion",chance:20}}),
+    QM090301:move("철벽","steel","status",null,null,"자신",["랭크업"],{rank:{defense:2}}),
+    QM110301:move("비바라기","water","status",null,null,"필드",["날씨"],{weather:"rain",duration:5}),
+    SM170201:move("악의파동","dark","special",80,100,"단일-적1체",["비접촉","파동","풀죽음"],{flinch:20}),
+    QM010303:move("껍질깨기","normal","status",null,null,"자신",["랭크업"],{rank:{attack:2,spAttack:2,speed:2},selfDebuff:{defense:1,spDefense:1}}),
+    SM020201:move("파동탄","fighting","special",80,null,"단일-적1체",["비접촉","파동"]),
+    SM150201:move("냉동빔","ice","special",90,100,"단일-적1체",["비접촉","상태이상"],{secondary:{kind:"freeze",chance:10}}),
+    SM020101:move("바디프레스","fighting","physical",80,100,"단일-적1체",["접촉"],{attackStat:"defense"}),
+    SM090201:move("러스터캐논","steel","special",80,100,"단일-적1체",["비접촉","랭크다운"],{hitRank:{rank:{spDefense:1},chance:10}}),
+    SM010202:move("대지의파동","normal","special",50,100,"단일-적1체",["비접촉","파동"],{terrainPulse:true}),
+    SM020202:move("기합구슬","fighting","special",120,70,"단일-적1체",["비접촉","랭크다운"],{hitRank:{rank:{spDefense:1},chance:10}}),
+    SM110203:move("해수스파우팅","water","special",150,100,"광역-상대",["비접촉"],{hpScaledPower:150}),
+    SM110204:move("거다이포격","water","special",130,100,"단일-적1체",["비접촉","장판"],{hazard:{id:"cannonade",duration:4,immuneType:"water",damage:{source:"targetMaxHp",numerator:1,denominator:6}}}),
+    SM010304:move("다이월","normal","status",null,null,"광역-아군",["선공기","방어막"],{priority:4,ward:{duration:2,physical:0.5,special:0.5}}),
+    SM090202:move("다이스틸","steel","special",130,100,"단일-적1체",["비접촉","랭크업"],{allyRank:{defense:1}})
   });
   window.POKE_MOVES=window.PokeMoveTags.registry(window.POKE_MOVE_DEFINITIONS);
   window.POKE_MOVE_CUSTOM_MAP=Object.freeze({});

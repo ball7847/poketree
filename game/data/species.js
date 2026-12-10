@@ -37,22 +37,33 @@ const fireStarterForms={
  "mega-y":[285,[78,104,78,159,115,100],"메가리자몽Y",["fire","flying"],"drought"],
  gmax:[267,[156,84,89,109,96,100],"거다이맥스 리자몽",["fire","flying"]]
  }};
+const waterStarterAbilities=Object.freeze([{id:"torrent",hidden:false,slot:1},{id:"rain-dish",hidden:true,slot:3}]);
+const waterStarterForms={
+ squirtle:{normal:[63,[44,48,65,50,64,43],"꼬부기",["water"]]},
+ wartortle:{normal:[142,[59,63,80,65,80,58],"어니부기",["water"]]},
+ blastoise:{
+  normal:[239,[79,83,100,85,105,78],"거북왕",["water"]],
+  mega:[284,[79,103,120,135,115,78],"메가거북왕",["water","steel"],"mega-launcher"],
+  gmax:[239,[158,83,110,85,116,78],"거다이맥스 거북왕",["water"]]
+ }
+};
 const familyStats=["hp","attack","defense","spAttack","spDefense","speed"];
 const approvedForms=(id,species)=>{
-  const rows=grassStarterForms[id]||fireStarterForms[id];
+  const rows=grassStarterForms[id]||fireStarterForms[id]||waterStarterForms[id];
   if(!rows)return species;
   return {...species,genderRate:1,growth:"medium-slow",baseExp:rows.normal[0],
     forms: Object.fromEntries(Object.entries(rows).map(([form,[baseExp,stats,name,types,replacement]])=>[form,{
       ...species.forms[form],name,baseExp,approved:true,replaceAbility:replacement||(form==="mega"?"thick-fat":null),weight:333,types:types||["grass","poison"],
       base:Object.fromEntries(familyStats.map((key,index)=>[key,stats[index]])),
-      abilities:replacement?[{id:replacement,hidden:false,slot:1}]:form==="mega"?[{id:"thick-fat",hidden:false,slot:1}]:types?fireStarterAbilities:grassStarterAbilities
+      abilities:replacement?[{id:replacement,hidden:false,slot:1}]:form==="mega"?[{id:"thick-fat",hidden:false,slot:1}]:rows===waterStarterForms[id]?waterStarterAbilities:types?fireStarterAbilities:grassStarterAbilities
     }]))
   };
 };
 window.POKE_FAMILIES=Object.freeze({
   bulbasaur:{base:"bulbasaur",evolutions:{bulbasaur:{to:"ivysaur",level:16},ivysaur:{to:"venusaur",level:32}},
     forms:{venusaur:{mega:"venusaurite",gmax:"max-soup"}}},
-  charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}}
+  charmander:{base:"charmander",evolutions:{charmander:{to:"charmeleon",level:16},charmeleon:{to:"charizard",level:36}},forms:{charizard:{"mega-x":"charizardite-x","mega-y":"charizardite-y",gmax:"max-soup"}}},
+  squirtle:{base:"squirtle",evolutions:{squirtle:{to:"wartortle",level:16},wartortle:{to:"blastoise",level:36}},forms:{blastoise:{mega:"blastoisinite",gmax:"max-soup"}}}
 });
 window.POKE_ABILITIES=Object.freeze({
   overgrow:{name:"심록",damage:{role:"attacker",types:["grass"],maxHpRatio:[1,3],multiplier:1.5}},
@@ -61,7 +72,10 @@ window.POKE_ABILITIES=Object.freeze({
   "solar-power":{name:"선파워",specialAttack:{weather:"sun",multiplier:1.5},residual:{weather:"sun",denominator:8}},
   "tough-claws":{name:"단단한발톱",damage:{role:"attacker",tag:"접촉",multiplier:1.3}},
   drought:{name:"가뭄",startWeather:{kind:"sun",remaining:5}},
-  "thick-fat":{name:"두꺼운지방",damage:{role:"defender",types:["fire","ice"],multiplier:.5}}
+  "thick-fat":{name:"두꺼운지방",damage:{role:"defender",types:["fire","ice"],multiplier:.5}},
+  torrent:{name:"급류",damage:{role:"attacker",types:["water"],maxHpRatio:[1,3],multiplier:1.5}},
+  "rain-dish":{name:"젖은접시",healing:{weather:"rain",denominator:16}},
+  "mega-launcher":{name:"메가런처",damage:{role:"attacker",tag:"파동",multiplier:1.5}}
 });
 window.POKE_SPECIES=Object.freeze(Object.fromEntries(
   Object.entries(window.POKE_NATIONAL_CATALOG.species).map(([id,species])=>[
