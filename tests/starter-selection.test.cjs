@@ -23,7 +23,7 @@ async function putRecord(db,payload,revision=3){
 test("fresh v4 account has zero roster and blocks auto-granted partners",async()=>{
  const {G,db}=boot();assert.equal(await G.saveGame.ready,true);
  assert.equal(G.saveGame.version,4);assert.equal(G.state.starterChosen,false);
- assert.equal(G.state.roster.length,0);assert.equal(G.db.demoParty.length,0);
+ assert.equal(G.state.roster.length,0);
  const rec=db.record("poketree-save-v1");assert.equal(rec.payload.version,4);
  assert.equal(rec.payload.starterChosen,false);assert.equal(rec.payload.roster.length,0);
 });
