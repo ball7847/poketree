@@ -31,6 +31,26 @@ test("approved family data keeps reference stats and registers 50 executable tec
  assert.ok(Object.values(G.db.regions).every(r=>Object.values(r.locations).every(l=>!l.species.includes("bulbasaur"))));
 });
 
+test("Bulbasaur early family learnset matches approved five-level ordering",()=>{
+ const {G}=boot();
+ const expected=[
+  ["QM010101",1],["SM120101",5],["QM120301",10],["SM120102",15],["QM040301",20]
+ ];
+ for(const species of ["bulbasaur","ivysaur","venusaur"]){
+   const row=G.techniques.approved[species].normal.level;
+   assert.deepEqual(plain(row.slice(0,5)),expected);
+   for(const level of [1,5,10,15,20]){
+     const unit=G.Pokemon.create({id:species+level,species,level});
+     assert.deepEqual(plain(unit.learnedMoves.slice(0,expected.filter(([,at])=>at<=level).length)),
+      expected.filter(([,at])=>at<=level).map(([id])=>id));
+   }
+ }
+ const mega=G.Pokemon.create({id:"mega",species:"venusaur",form:"mega",level:20});
+ const gmax=G.Pokemon.create({id:"gmax",species:"venusaur",form:"gmax",level:20});
+ for(const u of [mega,gmax])assert.ok(expected.every(([id])=>u.learnedMoves.includes(id)));
+ assert.ok(G.techniques.formMoves(gmax).includes("SM120203"));
+});
+
 test("manual evolution carries damage; mega and gmax protect slots, inventory and form-only moves",()=>{
  const {G,W}=boot(),F=G.progression;
  const u=G.Pokemon.create({id:"family",species:"bulbasaur",level:32,abilitySlots:["overgrow","chlorophyll"]});

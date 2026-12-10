@@ -29,7 +29,7 @@ test("fresh v4 account has zero roster and blocks auto-granted partners",async()
  assert.equal(rec.payload.starterChosen,false);assert.equal(rec.payload.roster.length,0);
 });
 test("all approved starters are Hardy 6V level five, with exactly one equipped partner",async()=>{
- for(const [species,quick,strong] of [["bulbasaur","QM010101",null],["charmander","QM010102","SM100201"],["squirtle","QM010101","SM110201"]]){
+ for(const [species,quick,strong] of [["bulbasaur","QM010101","SM120101"],["charmander","QM010102","SM100201"],["squirtle","QM010101","SM110201"]]){
    const {G,db}=boot();assert.equal(await G.saveGame.ready,true);
    assert.equal(await G.starter.confirm(species),true);
    assert.equal(G.starter.durable,true);assert.equal(G.state.starterChosen,true);
