@@ -9,7 +9,7 @@
     let value=exp.speeds.get(unit);
     for(const id of Pokemon.activeAbilities(unit)){
       const bonus=window.POKE_ABILITIES?.[id]?.speed;
-      if(bonus&&(bonus.weather===exp.weather?.kind||bonus.terrain===exp.terrain?.kind))value*=bonus.multiplier;
+      if(bonus&&((bonus.weather&&bonus.weather===exp.weather?.kind)||(bonus.terrain&&bonus.terrain===exp.terrain?.kind)))value*=bonus.multiplier;
     }
     return value*(exp.tailwind?.[unit.side]?.remaining>0?exp.tailwind[unit.side].multiplier:1);
   }
