@@ -39,7 +39,8 @@
   }
   // experience represents XP earned WITHIN the current level.
   function remaining(unit){
-    const cost=next(unit.level,unit.growth);
+    const cap=window.PokeTree?.blessing?.maxLevel(unit)??100;
+    const cost=unit.level>=cap?null:next(unit.level,unit.growth);
     return cost===null?null:Math.max(0,cost-unit.experience);
   }
   function gain(unit,amount,onLevel){
@@ -47,6 +48,8 @@
     if(!Number.isSafeInteger(unit.experience)||unit.experience<0||!Number.isSafeInteger(unit.level)||unit.level<1)throw Error("기존 경험치 또는 레벨 오류");
     let pending=amount,levels=0;
     while(pending>0){
+      const cap=window.PokeTree?.blessing?.maxLevel(unit)??100;
+      if(unit.level>=cap)break;
       const cost=next(unit.level,unit.growth);
       if(cost===null)break; // require explicit policy for 100+ erratic/fluctuating
       if(!Number.isSafeInteger(cost)||cost<=0)throw Error("레벨별 필요 경험치 오류");

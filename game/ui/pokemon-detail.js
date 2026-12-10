@@ -16,7 +16,7 @@
     G.text("pokemonInfoLevel","Lv."+u.level);
     G.text("pokemonInfoExp",u.experience.toLocaleString("ko-KR"));
     const remain=Exp.remaining(u);
-    G.text("pokemonInfoRemaining",remain===null?"101레벨 이상 공식 미정":remain.toLocaleString("ko-KR"));
+    G.text("pokemonInfoRemaining",remain===null?"최대 레벨 또는 경험치 공식 미지원":remain.toLocaleString("ko-KR"));
     G.text("pokemonInfoHP",u.hp+"/"+u.maxHp);
     G.text("pokemonInfoPP",P.ppGain(u));
     G.text("pokemonInfoAttack",u.attack);

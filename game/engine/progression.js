@@ -121,7 +121,7 @@
    return null;
  };
  function eggCandidates(){
-   return [...new Set(Object.keys(state.dex).map(id=>eggBase(id.split("/")[0])).filter(Boolean))];
+   return [...new Set(Object.keys(state.dex).map(id=>eggBase(id.split("/")[0])).filter(Boolean))].filter(id=>!state.eggOptOut.includes(id));
  }
  function acquireEgg(species,genetics={}){
    if(species!==eggBase(species)||!eggCandidates().includes(species))return "아직 이 알은 파밍할 수 없습니다.";

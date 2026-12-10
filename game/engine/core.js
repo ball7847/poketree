@@ -23,6 +23,7 @@
     technicalMachines:[],materialDex:[],materials:{},
     dex:{},eggs:[],incubators:[],consumables:{},nextEggId:1,eggEnergy:null,
     toolInventory:{},toolQueue:[],toolQueueCapacity:3,toolNextId:1,toolLastAt:Date.now(),
+    ap:0,apUpgrades:{limit:0,guard:0,learning:0},eggOptOut:[],
     // Popup preparation state stays inside its UI module.
   };
   function encounterCandidate(candidate,data=db){

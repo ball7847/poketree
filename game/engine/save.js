@@ -14,7 +14,7 @@
  }
  function storedRoster(roster){
    return roster.map(u=>({
-     id:u.id,species:u.species,form:u.form,level:u.level,experience:u.experience,
+     id:u.id,species:u.species,form:u.form,level:u.level,experience:u.experience,blessings:u.blessings??0,
      nature:u.nature,gender:u.gender,nickname:u.nickname,iv:u.iv,ev:u.ev,
      abilitySlots:[...u.abilitySlots],
      ...(u.evolutionPending?{evolutionPending:u.evolutionPending,evolutionLostHp:u.maxHp-u.hp}:{}),
@@ -25,7 +25,8 @@
    return {version:VERSION,familyRegistration:1,starterChosen:G.state.starterChosen===true,roster:storedRoster(G.state.roster),...G.progression?.snapshot(),
      technicalMachines:[...G.state.technicalMachines],materialDex:[...G.state.materialDex],
      materials:{...G.state.materials},collected:[...G.state.collected],
-     unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],...G.tools.snapshot()};
+     unlockedRegions:[...G.state.unlockedRegions],bossFirstWins:[...G.state.bossFirstWins],
+     ap:G.state.ap,apUpgrades:{...G.state.apUpgrades},eggOptOut:[...G.state.eggOptOut],...G.tools.snapshot()};
  }
  function prepare(raw){
    if(!raw||raw.version!==VERSION||!Array.isArray(raw.roster)||typeof raw.starterChosen!=="boolean")return null;
@@ -58,7 +59,7 @@
        throw Error("재료 수량 범위 오류");
    }
    return {
-     roster,starterChosen:raw.starterChosen,materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
+     roster,starterChosen:raw.starterChosen,...G.blessing.prepareRestore(raw),materialDex,technicalMachines:allowed(raw.technicalMachines,id=>T.data.legacyTmIds.includes(id)),
      materials:Object.fromEntries(Object.keys(T.data.materials).map(id=>
        [id,materialDex.includes(id)&&Number.isSafeInteger(raw.materials?.[id])&&raw.materials[id]>=0?raw.materials[id]:0])),
      collected:allowed(raw.collected,x=>typeof x==="string"),
@@ -71,6 +72,7 @@
    const {roster,...progress}=model;
    G.state.roster.splice(0,G.state.roster.length,...roster);
    Object.assign(G.state,progress);
+   for(const unit of roster)G.blessing.recompute(unit);
    for(const exp of Object.values(G.state.regions)){
      Object.assign(exp,{mode:"idle",error:null,locationId:null,party:[],enemies:[],order:[],
        plans:null,roundMoves:null,speeds:null,tiebreak:null,weather:null,terrain:null,
@@ -146,9 +148,9 @@
  }
  function normalizedPayload(model){
    const {roster,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
-     starterChosen,technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,...progression}=model;
+     starterChosen,technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,ap,apUpgrades,eggOptOut,...progression}=model;
    return {version:VERSION,familyRegistration:1,starterChosen:starterChosen===true,roster:storedRoster(roster),...progression,toolInventory,toolQueue,toolQueueCapacity,toolLastAt,
-     technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins};
+     technicalMachines,materialDex,materials,collected,unlockedRegions,bossFirstWins,ap,apUpgrades,eggOptOut};
  }
  // One-time v4 generation reset: an old tab can write only a v3 record.
  // v4 is rejected by v3 clients, and existing revision checks reject stale writers.
@@ -273,7 +275,7 @@
    },{once:true});
  }):initialize();
  G.saveGame={snapshot,restore,save,ready,version:VERSION,get message(){return message;},get phase(){return phase;}};
- G.onChange(type=>{if(["roster","level","materials","progression","nickname","tools","regions"].includes(type))G.saveGame.save();});
+ G.onChange(type=>{if(["roster","level","materials","progression","nickname","tools","regions","blessing"].includes(type))G.saveGame.save();});
  window.document?.addEventListener("visibilitychange",()=>{if(window.document.hidden)save();});
  window.addEventListener?.("pagehide",save);
 })();
