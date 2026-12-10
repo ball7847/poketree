@@ -128,11 +128,9 @@
   }
   function endBattle(u){
     const s=ensure(u);
-    if(s.volatile.knockedOffTools?.length){
-      for(const {slot,id} of s.volatile.knockedOffTools){if(u.toolSlots?.[slot]===null)u.toolSlots[slot]=id;}
-      window.PokeTree?.tools?.recalculate(u);
-    }
+    const removedTools=!!s.volatile.knockedOffSlots?.length;
     s.volatile={};
+    if(removedTools)window.PokeTree?.tools?.recalculate(u);
     // In a new encounter the Toxic damage sequence restarts at 1/16.
     if(s.major?.kind==="toxic")s.major.counter=0;
   }
