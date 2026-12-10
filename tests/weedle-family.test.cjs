@@ -36,14 +36,14 @@ test("registered 4 Weedle forms, exact stats, hidden traits, evolution, 15 exact
   assert.equal(species.genderRate,4);assert.equal(species.baseExp,baseExp);
   assert.equal(species.forms.normal.weight,2000);assert.deepEqual([...species.forms.normal.types],["bug","poison"]);
   assert.deepEqual(Object.values(asJSON(species.forms.normal.base)),stats);
-  assert.deepEqual(species.forms.normal.abilities.map(x=>x.id),abilities);
+  assert.deepEqual(asJSON(species.forms.normal.abilities.map(x=>x.id)),abilities);
   assert.deepEqual(asJSON(G.techniques.approved[name].normal.level),rows.map(([id,l])=>[id,l]));
   assert.deepEqual([...G.techniques.levelMoves(name,100)],rows.map(([id])=>id));
   assert.notEqual(species.forms.normal,W.POKE_NATIONAL_CATALOG.species[name].forms.normal);
  }
  const mega=W.POKE_SPECIES.beedrill.forms.mega;
  assert.equal(mega.baseExp,223);assert.deepEqual(Object.values(asJSON(mega.base)),[65,150,40,15,80,145]);
- assert.deepEqual(mega.abilities.map(x=>x.id),["adaptability"]);
+ assert.deepEqual(asJSON(mega.abilities.map(x=>x.id)),["adaptability"]);
  assert.equal(W.POKE_FAMILIES.weedle.evolutions.weedle.level,7);
  assert.equal(W.POKE_FAMILIES.weedle.evolutions.kakuna.level,10);
  assert.equal(W.POKE_FAMILIES.weedle.forms.beedrill.mega,"beedrillite");
@@ -144,7 +144,7 @@ test("Throat Chop silences sound actions for two target personal turns, not nons
   assert.equal(W.PokeBattleStatus.ensure(foe).volatile.soundBlockTurns,1);
   exp.turnIndex=0;exp.order=[foe,unit];exp.plans.set(foe,{moveId:"SM070202",move:sound});
   G.combat.step(exp);assert.equal(foe.normalAttackCount,before+2);
-  assert.equal(W.PokeBattleStatus.ensure(foe).volatile.soundBlockTurns,undefined===0?undefined:0);
+  assert.equal(W.PokeBattleStatus.ensure(foe).volatile.soundBlockTurns,0);
   W.PokeBattleStatus.endBattle(foe);assert.equal(W.PokeBattleStatus.ensure(foe).volatile.soundBlockTurns,undefined);
  }finally{Math.random=old;}
 });
