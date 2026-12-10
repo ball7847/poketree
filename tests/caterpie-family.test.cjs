@@ -65,7 +65,7 @@ test("Evolution replaces abilities by species without losing hidden unlock; gmax
 test("Compound Eyes x1.3; Shed Skin cures only major status at 30% round chance",()=>{
  const w=boot(),G=w.PokeTree,S=w.PokeBattleStatus;
  const u=G.Pokemon.create({id:"b",species:"butterfree",level:50}),foe=G.Pokemon.create({id:"e",species:"rattata",level:50,side:"enemy"});
- assert.equal(S.accuracy(move(w,"QM120302"),u,foe),.975);
+ assert.ok(Math.abs(S.accuracy(move(w,"QM120302"),u,foe)-.975)<1e-12);
  const m=G.Pokemon.create({id:"m",species:"metapod",level:10});
  S.ensure(m).major={kind:"poison",counter:1};S.ensure(m).confusion=2;
  assert.equal(S.cureAtRoundEnd(m,()=>.31),false);
@@ -83,7 +83,7 @@ test("Tinted Lens doubles resisted damage; Swarm boosts low-HP bug attacks only"
  user.abilitySlots=["tinted-lens"];
  assert.equal(D.compute(user,foe,{move:bug,random:100}).damage,basic*2);
  const little=G.Pokemon.create({id:"c",species:"caterpie",level:75,abilitySlots:["swarm"]});
- const normal=G.Pokemon.create({id:"n",species:"caterpie",level:75,abilitySlots:["shield-dust"]});
+ const normal=G.Pokemon.create({id:"n",species:"caterpie",level:75,abilitySlots:["shield-dust"],iv:little.iv,ev:little.ev,nature:little.nature});
  little.hp=Math.floor(little.maxHp/3);
  assert.ok(D.compute(little,foe,{move:bug,random:100}).damage>D.compute(normal,foe,{move:bug,random:100}).damage);
  assert.equal(D.compute(little,foe,{move:grass,random:100}).damage,D.compute(normal,foe,{move:grass,random:100}).damage);
