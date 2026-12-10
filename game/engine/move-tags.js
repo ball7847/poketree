@@ -93,7 +93,7 @@
    if(!Array.isArray(raw.tags)||raw.tags.some(t=>!names.includes(t))||new Set(raw.tags).size!==raw.tags.length)fail("미등록 또는 중복 태그");
    const h=t=>has(raw,t);
    for(const [a,b] of [["접촉","비접촉"],["자신","광역-상대"],["랭크업","랭크다운"]])if(h(a)&&h(b))fail(a+" / "+b+" 충돌");
-   const targetTags=raw.tags.filter(t=>Object.hasOwn(targets,t));
+   const targetTags=raw.tags.filter(t=>Object.hasOwn(targets,t)&&!(t==="필드"&&raw.terrainOnUse));
    if(targetTags.length!==1)fail("대상 태그는 정확히 하나");
    if(!["physical","special","status"].includes(raw.category))fail("분류");
    if(["effect","target","ranks","sunStages","sunRanks","fixedHits","criticalAgainstTypes","criticalAlways","criticalRankBonus","hitCount","criticalTypes"].some(k=>Object.hasOwn(raw,k)))fail("파생 필드 직접 지정");
