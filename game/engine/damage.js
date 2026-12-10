@@ -24,7 +24,7 @@
   function fixedValue(attacker,defender,spec){
     const formula=window.PokeMoveTags.fixedSpec(spec);
     if(formula.source==="constant")return fixedAmount(formula.amount);
-    const value=formula.source==="attackerLevel"?attacker.level:formula.source==="targetHp"?defender.hp:defender.maxHp;
+    const value=formula.source==="attackerLevel"?attacker.level:formula.source==="attackerHp"?attacker.hp:formula.source==="targetHp"?defender.hp:defender.maxHp;
     fixedAmount(value);
     // Integer ratio with explicit optional minimum; no implicit damage modifiers.
     const scaled=BigInt(value)*BigInt(formula.numerator)/BigInt(formula.denominator);
@@ -34,8 +34,11 @@
   function compute(attacker,defender,{random=100,critical=false,rankAttack,rankDefense,move=null,weather=null,terrain=null,screens=null,onAbility}={}){
     const category=move?.category||P.attackCategory(attacker);
     const damageType=move?.damageType??category;
-    if(damageType==="fixed")return {damage:fixedValue(attacker,defender,move.fixedDamage),
-      category,damageType,type:move.type,stab:1,effectiveness:1,critical:false,random:null};
+    if(damageType==="fixed"){
+      const eff=move.checkTypeImmunity?effectiveness(move.type,defender):1;
+      return {damage:eff===0?0:fixedValue(attacker,defender,move.fixedDamage),
+        category,damageType,type:move.type,stab:1,effectiveness:eff,critical:false,random:null};
+    }
     if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
     if(!["physical","special"].includes(damageType))throw Error("피해 유형 오류");
     const aKey=move?.attackStat??(damageType==="physical"?"attack":"spAttack"),dKey=damageType==="physical"?"defense":"spDefense";
@@ -58,7 +61,9 @@
     // Basic attacks are always typeless: 1x effectiveness and no STAB.
     const stab=isBasicAttack?1:types.includes(type)?1.5:1;
     const eff=isBasicAttack?1:effectiveness(type,defender);
-    const power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
+    let power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
+    if(move?.statusPowerMultiplier&&["burn","poison","toxic","paralysis"].includes(attacker.battleStatus?.major?.kind))
+      power*=move.statusPowerMultiplier;
     if(!Number.isSafeInteger(power)||power<=0)throw Error("위력 정보 오류");
     const levelTerm=Math.floor(2*attacker.level/5)+2;
     const base=Math.floor(Math.floor(levelTerm*power*attack/defense)/50)+2;

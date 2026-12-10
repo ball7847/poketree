@@ -22,7 +22,7 @@
      if(Object.keys(spec).length!==2||!integer(spec.amount))fail("고정 피해 상수");
      return Object.freeze({source:"constant",amount:spec.amount});
    }
-   if(!["attackerLevel","targetHp","targetMaxHp"].includes(spec.source)||
+   if(!["attackerLevel","attackerHp","targetHp","targetMaxHp"].includes(spec.source)||
       Object.keys(spec).some(k=>!["source","numerator","denominator","minimum"].includes(k))||
       !integer(spec.numerator)||!integer(spec.denominator)||spec.denominator===0||
       (Object.hasOwn(spec,"minimum")&&!integer(spec.minimum)))fail("고정 피해 비율");
@@ -44,6 +44,12 @@
    if(h("연속행동")!==!!raw.repeatTurns||raw.repeatTurns&&(!damage||!Array.isArray(raw.repeatTurns)||raw.repeatTurns.join()!=="2,3"||!h("단일-적1체")))fail("연속행동");
    if(h("혼란")!==!!raw.selfConfusion||raw.selfConfusion&&!raw.repeatTurns)fail("자신 혼란");
    if(raw.removeType&&(!h("회복")||!Object.hasOwn(window.POKE_TYPE_CHART,raw.removeType)||!h("자신")))fail("타입 제거");
+   if(raw.requiresTargetAttack!==undefined&&(raw.requiresTargetAttack!==true||!damage||!h("단일-적1체")||!h("선공기")))fail("기습 공격 조건");
+   if(raw.stealTool!==undefined&&(raw.stealTool!==true||!damage||!h("단일-적1체")))fail("도둑질 탈취 조건");
+   if(raw.statusPowerMultiplier!==undefined&&(raw.statusPowerMultiplier!==2||!damage||raw.category!=="physical"))fail("객기 위력 조건");
+   if(raw.selfFaintOnHit!==undefined&&(raw.selfFaintOnHit!==true||!damage||!h("단일-적1체")||raw.damageType!=="fixed"))fail("목숨걸기 자진 기절");
+   if(raw.checkTypeImmunity!==undefined&&(raw.checkTypeImmunity!==true||!damage||raw.damageType!=="fixed"))fail("고정 피해 타입 무효 판정");
+   if(raw.blockPpGainOnUse!==undefined&&(raw.blockPpGainOnUse!==true||!damage||!h("단일-적1체")))fail("PP 획득 봉쇄");
    if(raw.spin!==undefined&&(raw.spin!==true||!damage||!h("단일-적1체")))fail("고속스핀");
    if(raw.selfDebuff&&(!h("랭크업")||damage))fail("복합 랭크 변화");
    if(raw.attackStat!==undefined&&(raw.attackStat!=="defense"||!damage||raw.category!=="physical"))fail("방어 기반 공격");

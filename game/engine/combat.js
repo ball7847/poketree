@@ -103,7 +103,7 @@
     Pokemon.usedNormalAttack(u);
     const actual=Math.min(victim.hp,result.damage);
     victim.hp=Math.max(0,victim.hp-result.damage);
-    if(actual>0)u.pp+=Pokemon.ppGain(u);
+    if(actual>0&&!u.battleStatus?.volatile?.blockPpGain)u.pp+=Pokemon.ppGain(u);
     record(exp,u.name+" → "+victim.name+" · "+actual+" 피해"+(result.critical?" · 급소":"")+" ("+result.type+")");
     if(victim.hp===0)handleFaint(exp,victim);
   }
