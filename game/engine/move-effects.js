@@ -130,7 +130,7 @@
     let activated=false,blockedByWard=false,successfulSelfFaint=false;
     const faintCandidates=new Set();
     let recoil=0,damaged=false,knockoutByMove=false;
-    for(const target of chosen){
+    for(let target of chosen){
       if(target.side!==user.side&&exp.protection&&exp.round!=null&&exp.protection[target.side]===exp.round){
         G.record(exp,target.name+" · 다이월로 기술 차단");
         blockedByWard=true;continue;
@@ -141,6 +141,9 @@
         G.record(exp,target.name+" · 사이코필드로 우선도 기술 차단");continue;
       }
       activated=true;
+      if(move.category==="status"&&target.side!==user.side&&G.Pokemon.activeAbilities(target).includes("magic-bounce")){
+        G.record(exp,target.name+" · 매직미러 반사");target=user;
+      }
       if(move.effect==="yawn"){
         if(target.battleStatus?.major||S.ensure(target).volatile.yawnPending)G.record(exp,target.name+" · 하품 실패");
         else {S.ensure(target).volatile.yawnPending=true;G.record(exp,target.name+" · 다음 개인 턴 종료에 수면 예약");}
@@ -156,7 +159,15 @@
       if(move.blockPpGainOnUse)S.ensure(user).volatile.blockPpGain=true;
       const probability=S.accuracy(move,user,target,exp.weather)*(move.category==="physical"&&G.Pokemon.activeAbilities(user).includes("hustle")?.8:1);
       if(move.accuracyMode!=="per-hit"&&Math.random()>=probability){G.record(exp,move.name+" · "+target.name+"에게 빗나감");continue;}
-      if(move.type==="electric"&&G.Pokemon.activeAbilities(target).includes("lightning-rod")&&user!==target){
+      const defenseAbilities=G.Pokemon.activeAbilities(target);
+      if(user!==target&&((move.type==="water"&&defenseAbilities.includes("water-absorb"))||(move.type==="electric"&&defenseAbilities.includes("volt-absorb")))){
+        const healed=Math.min(target.maxHp-target.hp,Math.floor(target.maxHp/4));target.hp+=healed;
+        G.record(exp,target.name+" · 타입 흡수, HP "+healed+" 회복");continue;
+      }
+      if(user!==target&&move.type==="fire"&&defenseAbilities.includes("flash-fire")){
+        S.ensure(target).volatile.flashFire=true;G.record(exp,target.name+" · 타오르는불꽃 공격 무효 및 불꽃 강화");continue;
+      }
+      if(move.type==="electric"&&defenseAbilities.includes("lightning-rod")&&user!==target){
         S.rank(target,"spAttack",1);G.record(exp,target.name+" · 피뢰침: 전기 기술 무효 / 특공 +1");continue;
       }
       if(move.effect==="heal"){
@@ -256,10 +267,10 @@
       }
       if(target.hp===0)faintCandidates.add(target);
     }
-    if(!activated&&blockedByWard)return {failed:false,blocked:true};
+    if(!activated&&blockedByWard){delete volatile.helpingHandActive;return {failed:false,blocked:true};}
     if(!activated){
       if(!repeating&&(release||!quick)){user.pp+=release?charging.paid:100;G.record(exp,user.name+" · 발동 실패 (PP 반환)");}
-      return {failed:true,reason:"blocked"};
+      delete volatile.helpingHandActive;return {failed:true,reason:"blocked"};
     }
     if(move.terrainOnUse){exp.terrain={kind:move.terrainOnUse,remaining:move.duration};exp.formPlanChanged=true;G.record(exp,"필드 생성 · "+move.terrainOnUse);}
     if(move.gmaxInfatuation&&damaged)for(const enemy of teams(exp,user)[1].filter(u=>u.hp>0))if(S.infatuate(enemy,user))G.record(exp,enemy.name+" · 거다이포옹 헤롱헤롱");
