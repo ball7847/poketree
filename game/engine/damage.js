@@ -42,10 +42,10 @@
     if(!Number.isInteger(random)||random<85||random>100)throw Error("난수는 85~100 사이 정수");
     if(!["physical","special"].includes(damageType))throw Error("피해 유형 오류");
     const aKey=move?.attackStat??(damageType==="physical"?"attack":"spAttack"),dKey=move?.defenseStat??(damageType==="physical"?"defense":"spDefense");
-    const aRank=rankAttack??attacker.battleStatus?.ranks?.[aKey]??0,dRank=rankDefense??defender.battleStatus?.ranks?.[dKey]??0;
+    const aRank=rankAttack??(move?.foulPlay?defender.battleStatus?.ranks?.attack:attacker.battleStatus?.ranks?.[aKey])??0,dRank=rankDefense??defender.battleStatus?.ranks?.[dKey]??0;
     const atkRank=critical&&aRank<0?0:aRank;
     const defRank=critical&&dRank>0?0:dRank;
-    let attack=Math.max(1,Math.floor(attacker[aKey]*rankFactor(atkRank)));
+    let attack=Math.max(1,Math.floor((move?.foulPlay?defender.attack:attacker[aKey])*rankFactor(atkRank)));
     const attackerAbilities=P.activeAbilities(attacker);
     const status=attacker.battleStatus?.major?.kind;
     if(damageType==="physical"&&status&&attackerAbilities.includes("guts"))attack=Math.max(1,Math.floor(attack*1.5));
@@ -60,11 +60,14 @@
     const types=window.PokeBattleStatus?.types(attacker)??P.template(attacker.species,attacker.form).form.types;
     // Basic attacks are always typeless: 1x effectiveness and no STAB.
     const stab=isBasicAttack?1:types.includes(type)?(attackerAbilities.includes("adaptability")?2:1.5):1;
-    const eff=isBasicAttack?1:effectiveness(type,defender);
+    const eff=isBasicAttack?1:move?.freezeDry?defendingTypes.reduce((v,t)=>v*(t==="water"?2:chart[type]?.[t]??1),1):effectiveness(type,defender);
     let power=move?.hpScaledPower?Math.max(1,Math.floor(move.hpScaledPower*attacker.hp/attacker.maxHp)):move?.power??10;
+    if(move?.knockOff&&defender.toolSlots?.some(id=>id&&window.POKE_TOOL_DATA.items[id]))power*=1.5;
+    if(attacker.battleStatus?.volatile?.helpingHandActive)power*=2;
+    if(move&&type==="fire"&&attacker.battleStatus?.volatile?.flashFire)power*=1.5;
     if(move?.statusPowerMultiplier&&["burn","poison","toxic","paralysis"].includes(attacker.battleStatus?.major?.kind))
       power*=move.statusPowerMultiplier;
-    if(!Number.isSafeInteger(power)||power<=0)throw Error("위력 정보 오류");
+    if(!Number.isFinite(power)||power<=0||(!move?.knockOff&&!Number.isSafeInteger(power)))throw Error("위력 정보 오류");
     const levelTerm=Math.floor(2*attacker.level/5)+2;
     const base=Math.floor(Math.floor(levelTerm*power*attack/defense)/50)+2;
     if(eff===0)return {damage:0,category,damageType,type,stab,effectiveness:eff,critical,random};
@@ -90,7 +93,7 @@
     if(terrain?.kind==="misty"&&type==="dragon"&&!defendingTypes.includes("flying"))
       damage=Math.floor(damage*.5);
     for(const defendingType of defendingTypes)
-      damage=Math.floor(damage*(chart[type]?.[defendingType]??1));
+      damage=Math.floor(damage*(move?.freezeDry&&defendingType==="water"?2:chart[type]?.[defendingType]??1));
     if(!isBasicAttack){
       for(const [role,unit] of [["attacker",attacker],["defender",defender]]){
         for(const id of P.activeAbilities(unit)){
