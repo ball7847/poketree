@@ -50,7 +50,7 @@ test("Gigantamax Eevee consumes Max Soup and returns by White Mochi with full he
  G.state.roster.push(u);G.state.consumables["max-soup"]=1;u.hp=1;
  assert.equal(G.progression.transform(u,"gmax","max-soup"),null);
  assert.equal(u.hp,u.maxHp);assert.equal(W.POKE_SPECIES.eevee.forms.gmax.base.hp,255);
- assert.deepEqual(G.progression.formOptions(u).map(row=>row[0]),["normal"]);
+ assert.deepEqual(Array.from(G.progression.formOptions(u),row=>row[0]),["normal"]);
  G.state.consumables["white-mochi"]=1;u.hp=1;
  assert.equal(G.progression.transform(u,"normal","white-mochi"),null);
  assert.equal(u.hp,u.maxHp);assert.equal(u.form,"normal");
