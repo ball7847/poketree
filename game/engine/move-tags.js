@@ -39,6 +39,11 @@
    if(raw.secondary&&(!damage||!chance(raw.secondary.chance)||!statuses.includes(raw.secondary.kind)))fail("공격 후 상태이상");
    if(raw.alwaysHitType&&!Object.hasOwn(window.POKE_TYPE_CHART,raw.alwaysHitType))fail("필중 타입");
    if(raw.hitRank&&(!damage||!h("랭크다운")||!chance(raw.hitRank.chance)))fail("공격 후 랭크다운");
+   if(h("풀죽음")!==(raw.flinch!==undefined)||raw.flinch!==undefined&&(!damage||!chance(raw.flinch)))fail("풀죽음");
+   if(h("반동")!==(raw.recoil!==undefined)||raw.recoil!==undefined&&(!damage||!(raw.recoil>0&&raw.recoil<=1)||!h("단일-적1체")))fail("반동");
+   if(h("연속행동")!==!!raw.repeatTurns||raw.repeatTurns&&(!damage||!Array.isArray(raw.repeatTurns)||raw.repeatTurns.join()!=="2,3"||!h("단일-적1체")))fail("연속행동");
+   if(h("혼란")!==!!raw.selfConfusion||raw.selfConfusion&&!raw.repeatTurns)fail("자신 혼란");
+   if(raw.removeType&&(!h("회복")||!Object.hasOwn(window.POKE_TYPE_CHART,raw.removeType)||!h("자신")))fail("타입 제거");
    if(raw.enemyRank&&(!damage||!h("랭크다운")))fail("진영 랭크다운");
    if(raw.allyRank&&(!damage||!h("랭크업")))fail("진영 랭크업");
    if(h("회복")!==!!raw.healByWeather||raw.healByWeather&&(!raw.healByWeather.default||

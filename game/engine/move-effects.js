@@ -46,7 +46,7 @@
   function execute(exp,user,plan,applyFaint){
     const G=window.PokeTree,move=resolve(plan.move,exp.weather),charging=user.charge;
     const release=charging?.move===plan.move;
-    const repeating=user.battleStatus?.volatile?.repeat?.moveId===plan.moveId;
+    const repeating=!!user.battleStatus?.volatile?.repeat&&user.battleStatus.volatile.repeat.moveId===plan.moveId;
     // Every recoil attack is single-target in PokeTree, including originally
     // spread moves. Reject invalid data rather than silently attacking a group.
     if(move.effect==="recoil"&&move.target!=="enemy")
@@ -73,7 +73,7 @@
     }
     if(release)user.charge=null;
     if(move.thawSelf)S.thawFromFire(user);
-    G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
+    G.record(exp,user.name+" · "+move.name+(release?" 충전 기술 발사":repeating?" 연속행동 (PP 변화 없음)":quick?" 속공 사용 (PP 변화 없음)":" 강공 사용 (PP -100)"));
     const [allies]=teams(exp,user);
     let activated=false;
     const faintCandidates=new Set();
@@ -154,7 +154,7 @@
       for(const change of move.allyRank){S.rank(ally,change.stat,change.stages);G.record(exp,ally.name+"의 "+change.stat+" 랭크 변화");}
     }
     if(move.effect==="recoil"&&recoil>0){
-      const damage=Math.max(1,Math.floor(recoil*move.recoil));
+      const damage=move.tags?.includes("반동")?Math.floor(recoil*move.recoil):Math.max(1,Math.floor(recoil*move.recoil));
       user.hp=Math.max(0,user.hp-damage);
       G.record(exp,user.name+" 반동 "+damage+" 피해");
     }
