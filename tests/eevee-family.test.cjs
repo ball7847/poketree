@@ -147,6 +147,8 @@ test("Knock Off disables a held tool during combat and restores the owned tool a
 test("Water Absorb and Volt Absorb cancel attacks, while Flash Fire preserves a 1.5x fire boost",()=>{
  const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
  const a=G.Pokemon.create({id:"user",species:"jolteon",level:70,side:"ally"});
+ const random=Math.random;Math.random=()=>.5;
+ try {
  for(const [species,id] of [["vaporeon","SM110206"],["jolteon","SM130204"]]){
   const b=G.Pokemon.create({id:"foe",species,level:70,side:"enemy"});
   b.hp=Math.floor(b.maxHp/2);a.pp=100;
@@ -159,6 +161,7 @@ test("Water Absorb and Volt Absorb cancel attacks, while Flash Fire preserves a 
  a.pp=100;
  const result=W.PokeMoveEffects.execute(exp,a,{moveId:"SM100206",move:W.POKE_MOVES.SM100206,targetId:fire.id},()=>{});
  assert.equal(result.failed,false);assert.equal(S.ensure(fire).volatile.flashFire,true);
+ }finally{Math.random=random;}
 });
 test("Cute Charm contact checks genders, Quick Feet boosts statused Speed, and Leaf Guard blocks status in sun",()=>{
  const W=boot(),G=W.PokeTree,S=W.PokeBattleStatus;
