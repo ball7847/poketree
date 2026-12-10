@@ -4,7 +4,7 @@
  const G=window.PokeTree,P=G.Pokemon,T=G.techniques,{state}=G;
  const families=Object.values(window.POKE_FAMILIES);
  const familyBySpecies=new Map();
- const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트","pidgeotite":"피죤투나이트","beedrillite":"독침붕나이트"};
+ const consumableNames={"venusaurite":"이상해꽃나이트","charizardite-x":"리자몽나이트X","charizardite-y":"리자몽나이트Y","max-soup":"거다이수프","blastoisinite":"거북왕나이트","pidgeotite":"피죤투나이트","beedrillite":"독침붕나이트","thunder-stone":"천둥의돌","pancake":"팬케이크","raichunite-x":"라이츄나이트X","raichunite-y":"라이츄나이트Y"};
  for(const family of families){
    const lineage=new Set();
    let species=family.base;
@@ -18,6 +18,13 @@
      if(typeof rule.to!=="string"||!rule.to||!Number.isSafeInteger(rule.level)||rule.level<1)
        throw Error("진화 조건 오류: "+species);
      species=rule.to;
+   }
+   for(const [source,rules] of Object.entries(family.itemEvolutions||{})){
+     if(!lineage.has(source))throw Error("아이템 진화 출발점 오류: "+source);
+     for(const rule of rules){
+       if(!G.db.species[rule.to]?.forms?.[rule.form||"normal"]||!Object.hasOwn(consumableNames,rule.item))throw Error("아이템 진화 데이터 오류");
+       familyBySpecies.set(rule.to,family);lineage.add(rule.to);
+     }
    }
    for(const source of Object.keys(family.evolutions)){
      if(!lineage.has(source))throw Error("기본형에서 연결되지 않은 진화: "+source);
@@ -43,6 +50,19 @@
  function evolution(unit){
    if(unit.form!=="normal")return null;
    return familyBySpecies.get(unit.species)?.evolutions[unit.species]||null;
+ }
+ function itemEvolutionOptions(unit){
+   if(unit.form!=="normal")return [];
+   return familyBySpecies.get(unit.species)?.itemEvolutions?.[unit.species]||[];
+ }
+ function requestItemEvolution(unit,to,form="normal",item){
+   const rule=itemEvolutionOptions(unit).find(row=>row.to===to&&(row.form||"normal")===form&&row.item===item);
+   if(!owns(unit)||unit.expedition!==null||!rule||!(state.consumables[item]>0))return "아이템 진화를 진행할 수 없습니다.";
+   return G.batchChanges(()=>{
+     const error=T.evolve(unit,to,form);if(error)return error;
+     state.consumables[item]--;
+     registerDex(unit,"owned");G.change("progression");G.change("roster");return null;
+   });
  }
  function evolveNow(unit,rule,exp){
    const error=T.evolve(unit,rule.to);
@@ -191,6 +211,6 @@
    if(incubators.some(job=>!Number.isSafeInteger(job.readyAt)||job.readyAt<0))throw Error("부화 시간 저장 오류");
    return {dex,consumables,eggs,incubators,nextEggId,eggEnergy:raw.eggEnergy??null};
  }
- G.progression={evolution,requestEvolution,applyPending,formOptions,transform,consumableNames,
+ G.progression={evolution,requestEvolution,itemEvolutionOptions,requestItemEvolution,applyPending,formOptions,transform,consumableNames,
    registerDex,dexStatus,eggBase,eggCandidates,acquireEgg,startEgg,claimEgg,snapshot,prepareRestore,resolveInterrupted};
 })();
