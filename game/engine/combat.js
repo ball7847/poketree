@@ -172,6 +172,9 @@
     let next=exp.turnIndex;
     while(next<exp.order.length&&!alive(exp.order[next]))next++;
     if(next<exp.order.length)return;
+    resolveRoundEnd(exp);
+  }
+  function resolveRoundEnd(exp){
     for(const member of [...exp.party,...exp.enemies].filter(alive)){
       const residual=S.afterAction(member);
       if(residual){

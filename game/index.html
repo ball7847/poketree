@@ -6,6 +6,25 @@
   <meta name="theme-color" content="#101b26">
   <title>PokeTree · 웹게임</title>
   <link rel="stylesheet" href="./style.css">
+  <script>
+    (() => {
+      const startup = window.PokeTreeStartup = {failed:false, ready:false};
+      function showFailure(){
+        const notice = document.getElementById("startupError");
+        if(notice)notice.hidden=false;
+        const status = document.getElementById("saveStatus");
+        if(status)status.hidden=true;
+      }
+      window.addEventListener("error", event => {
+        if(startup.ready || (event.target !== window && event.target?.tagName !== "SCRIPT"))return;
+        startup.failed=true;
+        showFailure();
+      }, true);
+      document.addEventListener("DOMContentLoaded", () => {
+        if(startup.failed || !startup.ready)showFailure();
+      }, {once:true});
+    })();
+  </script>
   <script src="./data/national-catalog.js" defer></script>
   <script src="./data/species.js" defer></script>
   <script src="./data/provenance.js" defer></script>
@@ -57,6 +76,7 @@
         <button id="openSettings" type="button" class="icon-button" aria-label="설정 열기" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/></svg></button>
       </div>
     </header>
+    <p id="startupError" class="hint" role="alert" hidden>게임을 시작할 수 없습니다. 페이지를 새로고침해 주세요.</p>
     <p id="saveStatus" class="hint" role="status">저장 데이터를 불러오는 중입니다.</p>
     <button id="retrySave" class="secondary" type="button" hidden>저장 다시 시도</button>
     <main inert id="mainContent" class="main-content">

@@ -103,7 +103,9 @@
    if(i<0)return "제작 작업이 없습니다.";
    const x=state.toolQueue[i];
    if(x.status==="done")return "완료된 작업은 취소할 수 없습니다.";
-   for(const [mat,n] of Object.entries(item(x.id).recipe))state.materials[mat]=(state.materials[mat]||0)+n*x.count;
+   const refund=Object.entries(item(x.id).recipe).map(([mat,n])=>[mat,(state.materials[mat]||0)+n*x.count]);
+   if(refund.some(([,total])=>!Number.isSafeInteger(total)))return "환불 후 재료 수량이 범위를 초과합니다.";
+   for(const [mat,total] of refund)state.materials[mat]=total;
    state.toolQueue.splice(i,1);promote();
    G.change("materials");G.change("tools");return null;
  }

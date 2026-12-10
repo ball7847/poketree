@@ -156,7 +156,10 @@ async function expeditions(browser,url){
    result.unlocked=(await record(page)).payload.unlockedRegions.includes("apple");
    assert.deepEqual(result,{writes:1,transactions:1,completed:1,requests:2,updates:2,first:100,remaining:0,actions:101,steps:101,logsMatch:true,unlocked:true});
    console.log("Chromium audit: 303s catch-up",JSON.stringify(result));
- });
+ },context=>context.addInitScript(()=>{
+   const schedule=window.setInterval;
+   window.setInterval=(callback,delay,...args)=>delay===100?null:schedule(callback,delay,...args);
+ }));
  await inContext(browser,url,async open=>{
    const page=await open();
    await page.locator("#nav-exploration").click();

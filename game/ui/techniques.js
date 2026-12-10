@@ -4,11 +4,15 @@
  const G=window.PokeTree,$=G.$,T=G.techniques,moveData=window.POKE_MOVES;
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const name=id=>moveData[id]?.name||T.imported.moves[id]?.name||id;
+ let lastUnit,lastView;
  function renderPokemon(unit){
    const available=T.availableMoves(unit);
    const root=$("pokemonMoveSlots"),list=$("pokemonLearnedMoves");
+   const blocked=T.canEdit(unit),formOnly=T.formMoves(unit);
+   const view=JSON.stringify([available,unit.moves,formOnly,unit.learnedMoves,blocked]);
+   if(lastUnit===unit&&lastView===view)return;
+   lastUnit=unit;lastView=view;
    root.replaceChildren();list.replaceChildren();
-   const blocked=T.canEdit(unit);
    for(let i=0;i<2;i++){
      const line=el("div","technique-row");
      const title=el("span","",i===0?"속공":"강공");
@@ -16,10 +20,10 @@
      const empty=el("option","","미장착");empty.value="";select.append(empty);
      for(const id of available){if(window.PokeMoveSlots.slot(id)!==i)continue;const opt=el("option","",name(id));opt.value=id;select.append(opt);}
      select.value=unit.moves[i]||"";select.disabled=!!blocked;
-     select.addEventListener("change",()=>{const err=T.equip(unit,select.value||null,i);G.text("pokemonMoveMessage",err||"장착 변경 완료 · PP 유지");renderPokemon(unit);});
+     select.addEventListener("change",()=>{const err=T.equip(unit,select.value||null,i);renderPokemon(unit);G.text("pokemonMoveMessage",err||"장착 변경 완료 · PP 유지");});
      line.append(title,select);root.append(line);
    }
-   for(const id of available)list.append(el("div","technique-row",name(id)+(T.formMoves(unit).includes(id)&&!unit.learnedMoves.includes(id)?" · 폼 전용":"")));
+   for(const id of available)list.append(el("div","technique-row",name(id)+(formOnly.includes(id)&&!unit.learnedMoves.includes(id)?" · 폼 전용":"")));
    if(!available.length)list.append(el("p","hint","습득 기술 없음"));
    G.text("pokemonMoveMessage",blocked||"");
  }

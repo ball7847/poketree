@@ -144,10 +144,12 @@ async function migration(browser,origin,url){
    await a.locator("#starterConfirm").click();
    await a.waitForFunction(()=>PokeTree.state.starterChosen&&PokeTree.saveGame.phase==="saved");
    await b.reload();
+   await b.waitForFunction(()=>!!window.PokeTree?.saveGame);
    assert.equal(await b.evaluate(()=>PokeTree.saveGame.ready),true);
    assert.equal(await b.evaluate(()=>PokeTree.state.roster[0].species),"bulbasaur");
    assert.equal((await record(b)).payload.version,4);
    await a.reload();
+   await a.waitForFunction(()=>!!window.PokeTree?.saveGame);
    assert.equal(await a.evaluate(()=>PokeTree.saveGame.ready),true);
    assert.equal(await a.evaluate(()=>PokeTree.state.roster.length),1);
  },beforeOpen);
@@ -158,6 +160,7 @@ async function migration(browser,origin,url){
    old.payload.materials.ore=99;
    await nativeUpdate(p,old);
    await p.reload();
+   await p.waitForFunction(()=>!!window.PokeTree?.saveGame);
    assert.equal(await p.evaluate(()=>PokeTree.saveGame.ready),true);
    const reset=await record(p);
    assert.equal(reset.revision,old.revision+1);
@@ -169,7 +172,11 @@ async function migration(browser,origin,url){
    await p.locator("#starterConfirm").click();
    await p.waitForFunction(()=>PokeTree.state.starterChosen&&PokeTree.saveGame.phase==="saved");
    await p.reload();
-   assert.equal(await p.evaluate(()=>PokeTree.state.roster[0].species),"squirtle");
+   await p.waitForFunction(()=>!!window.PokeTree?.saveGame);
+   assert.equal(await p.evaluate(async()=>{
+     await PokeTree.saveGame.ready;
+     return PokeTree.state.roster[0].species;
+   }),"squirtle");
  },beforeOpen);
  // A failed initial transaction does not silently unlock an unpersisted starter.
  await inContext(browser,url,async open=>{
@@ -177,6 +184,7 @@ async function migration(browser,origin,url){
    assert.equal(await p.evaluate(()=>PokeTree.saveGame.ready),false);
    assert.equal(await record(p),undefined);
    await p.reload();
+   await p.waitForFunction(()=>!!window.PokeTree?.saveGame);
    assert.equal(await p.evaluate(()=>PokeTree.saveGame.ready),true);
    assert.equal((await record(p)).payload.starterChosen,false);
  },async context=>{
@@ -203,6 +211,7 @@ async function migration(browser,origin,url){
    const original=await record(p),corrupt={...original,payload:{version:4,starterChosen:true,roster:[null]}};
    await nativeUpdate(p,corrupt);
    await p.reload();
+   await p.waitForFunction(()=>!!window.PokeTree?.saveGame);
    assert.equal(await p.evaluate(()=>PokeTree.saveGame.ready),false);
    assert.equal(await writeState(p),false);
    assert.deepEqual(await record(p),corrupt);
@@ -325,10 +334,31 @@ async function coordination(browser,origin,url){
  console.log("Chromium save: queued writes, live tab conflict, abort/retry with observer and offline completion PASS");
 }
 
+async function unknownVersions(browser,url){
+ await inContext(browser,url,async open=>{
+   const page=await open();
+   const valid=await record(page);
+   for(const version of [undefined,"3",0,5]){
+     const damaged=structuredClone(valid);
+     if(version===undefined)delete damaged.payload.version;
+     else damaged.payload.version=version;
+     await nativeUpdate(page,damaged);
+     const reopened=await open(url,{noStarter:true});
+     assert.equal(await reopened.evaluate(()=>PokeTree.saveGame.ready),false);
+     assert.equal(await reopened.evaluate(()=>PokeTree.saveGame.phase),"loadFailed");
+     assert.deepEqual(await record(reopened),damaged);
+     await reopened.close();
+   }
+ });
+ console.log("Chromium save: unknown version preserves the original record PASS");
+}
+
 async function actualPrevious(browser,origin,url){
  await inContext(browser,url,async open=>{
    const old=await open(origin+"/previous/game/index.html");
    await mutate(old,4);
+   assert.equal(await writeState(old),true);
+   const indexedLegacy=await old.evaluate(()=>PokeTree.saveGame.version===3&&!!PokeTree.saveGame.ready)&&await record(old);
    const current=await open();
    assert.equal((await record(current)).payload.version,4);
    assert.equal((await record(current)).legacyOriginal,undefined);
@@ -339,19 +369,25 @@ async function actualPrevious(browser,origin,url){
      G.tools.add("training-band");G.regions.restore(["apple"],[]);
    });
    assert.equal(await writeState(current),true);
-   await old.goto(origin+"/audit-blank");
-   assert.equal(await old.evaluate(key=>JSON.parse(localStorage.getItem(key)).materials.ore,key),4);
+   if(indexedLegacy?.payload?.version===3){
+     await mutate(old,1);
+     assert.equal(await writeState(old),false);
+   }else{
+     await old.goto(origin+"/audit-blank");
+     assert.equal(await old.evaluate(key=>JSON.parse(localStorage.getItem(key)).materials.ore,key),4);
+   }
    const reopened=await open(),saved=await record(reopened);
    assert.deepEqual([saved.payload.materials.ore,saved.payload.roster[0].experience,saved.payload.toolInventory["training-band"]],[3,3,1]);
    assert.ok(saved.payload.unlockedRegions.includes("apple"));
    assert.equal(saved.legacyOriginal,undefined);
    assert.equal(await reopened.evaluate(()=>PokeTree.state.materials.ore),3);
  },beforeOpen);
- console.log("Chromium save: actual previous 96ca271 old storage does not overwrite reset v4 save PASS");
+ console.log("Chromium save: actual previous build storage does not overwrite reset v4 save PASS");
 }
 
 module.exports=async(browser,origin,withPrevious)=>{
  const url=origin+"/game/index.html";
+ await unknownVersions(browser,url);
  await queueAndFailure(browser,url);
  await migration(browser,origin,url);
  await lifecycle(browser,origin,url);
