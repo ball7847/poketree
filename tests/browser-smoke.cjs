@@ -171,6 +171,16 @@ function server(){
   assert.equal(await page.locator("#battleUnitDialog").evaluate(x=>x.open),true);
   await page.locator('#battleUnitDialog .popup-close').click();
   assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true);
+  // Desktop and narrow mobile widths must fit without scene or dialog overflow.
+  for(const width of [1024,320]){
+    await page.setViewportSize({width,height:844});
+    const fit=await page.locator("#detailScene").evaluate(el=>{
+      const frame=el.closest("dialog"),rect=frame.getBoundingClientRect(),scene=el.getBoundingClientRect();
+      return {dialogWidth:rect.width,sceneWidth:scene.width,viewport:document.documentElement.clientWidth};
+    });
+    assert.ok(fit.dialogWidth<=fit.viewport+1&&fit.sceneWidth<=fit.dialogWidth+1,JSON.stringify(fit));
+  }
+  await page.setViewportSize({width:390,height:844});
   await page.locator('#explorationDialog [data-close-dialog="explorationDialog"]').first().click();
   assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),false);
   assert.equal(target.length>0,true);
