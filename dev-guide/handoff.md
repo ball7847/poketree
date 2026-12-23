@@ -1,3 +1,12 @@
+# 2026-12-23 1지역 단일 동료 초보자 보호 규칙 정식 릴리스 완료
+
+- **사용자 승인 기능 [PR #33](https://github.com/ball7847/poketree/pull/33)**, 기능 병합 `42b0e44cad1d32e662a9ef31054df103daf9da2e`. 바람의평원(`windy`) **길·풀숲 모두** 조우 직전 도감 `owned` 상태의 **서로 다른 종족이 정확히 1종**인 경우 적 숫자 **1마리**, 적 레벨 **1~3**으로 제한. 여러 폼은 같은 종으로 1개 집계하며 `encountered`는 집계하지 않는다.
+- 도감 동료가 **2종 이상**이거나 0종이면 기존 지역·장소 `enemyCount`·`levelRange` 배분 그대로; `meadow` 및 타 지역은 변경 없음. 새 동료 등록은 **다음 조우부터** 적용, 이미 진행 중인 전투는 변경하지 않는다. 기존 무작위 QM·SM 장착, PP·전투 판정, 적 가중치, 지역 데이터, 저장 v4·원본 자료 유지.
+- 구현: `game/engine/combat.js`의 `starterProtection(exp)`가 `state.dex`를 종족 기준 `owned`로 집계하고 `startCombat`에서 조우당 적 숫자·상한 레벨만 조건부 변경. `tests/windy-starter-protection.test.cjs`에 길·풀숲, 폼 중복, 발견 제외, 동료 2종 복구, 타 지역/0종, 전투 중 변경 불변 등 **Node 5건 신규**.
+- 기능 브랜치 CI 및 병합 후 최종 [Actions #51291905188](https://github.com/ball7847/poketree/actions/runs/51291905188) 성공. **Node 293/293 통과, 실패·스킵 0**, Chromium·이전 버전 저장 호환성 검사 성공. GitHub Pages 공개 8경로 HTTP 200, `deploy-revision.txt` = `42b0e44cad1d32e662a9ef31054df103daf9da2e`. 게임: https://ball7847.github.io/poketree/game/ . 문서 후속 병합 후 Pages SHA는 다시 확인할 것.
+
+---
+
 # 2026-12-23 적 포켓몬 속공·강공 무작위 장착 — 정식 릴리스 완료
 
 - **기능 PR [#31](https://github.com/ball7847/poketree/pull/31)**, 병합 SHA `8848a06ed3eefc103cefcd123859b3cb9c56bf42`. 적 생성 직후 현재 종족·폼·레벨에 실제 습득되어 있고 실행 가능한 QM/SM 기술을 각 슬롯에서 균등 무작위로 1개씩 독립 추첨. 후보가 비면 해당 슬롯 `null`, 전투 중 유지, 다음 조우에서 다시 추첨. 기존 아군 장착·AI 행동·PP·효과·스냅샷 v4·원본 1,025종/937기술과 기존 등록 기술 140개는 변경 없음.
