@@ -152,7 +152,7 @@ function server(){
   assert.equal(await page.locator(".battle-stat-row").count(),6);
   assert.equal(await page.locator("#battleUnitMoves .battle-unit-item").count(),2);
   assert.equal(await page.locator("#battleUnitTools .battle-unit-item").count(),2);
-  assert.equal(await page.locator('#battleUnitDialog button[data-close-dialog]').count(),1);
+  assert.equal(await page.locator('#battleUnitDialog button[data-close-dialog]').count(),2);
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>!document.getElementById("battleUnitDialog").open);
   assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true,"Closing detail must not dismiss expedition");
