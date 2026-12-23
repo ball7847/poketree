@@ -1,3 +1,12 @@
+# 2026-12-23 적 포켓몬 속공·강공 무작위 장착 — 정식 릴리스 완료
+
+- **기능 PR [#31](https://github.com/ball7847/poketree/pull/31)**, 병합 SHA `8848a06ed3eefc103cefcd123859b3cb9c56bf42`. 적 생성 직후 현재 종족·폼·레벨에 실제 습득되어 있고 실행 가능한 QM/SM 기술을 각 슬롯에서 균등 무작위로 1개씩 독립 추첨. 후보가 비면 해당 슬롯 `null`, 전투 중 유지, 다음 조우에서 다시 추첨. 기존 아군 장착·AI 행동·PP·효과·스냅샷 v4·원본 1,025종/937기술과 기존 등록 기술 140개는 변경 없음.
+- 구현: `game/engine/techniques.js`의 `equipRandomEnemy(unit,roll)`가 `availableMoves(unit)`(승인 지정 레벨/진화 계열/현재 폼 전용 기술)에서 `executable`로 걸러 `PokeMoveSlots.slot`에 따라 각 슬롯을 추첨. `game/engine/combat.js` `startCombat`의 새 적 생성 직후 한 번 적용. 기존 `battleUnitDialog`는 적의 실제 `moves`를 이미 표시하므로 UI 변경 불필요.
+- 테스트: `tests/enemy-random-moves.test.cjs` 4건 신규(후보 균등성 결정적 열거, 레벨·폼 및 빈 슬롯, 아군 보호, 전투 중 고정·조우별 재추첨); `tests/browser-smoke.cjs` 실제 적 장착 무결성 및 적 클릭 모달 표시 일치; `tests/custom-move-ids.test.cjs` 과거 "적이 항상 무장착" 전제를 명시적 빈 슬롯 fixture로 교정. PR 최종 CI [#51288253198](https://github.com/ball7847/poketree/actions/runs/51288253198) 성공. 기능 병합 후 정식 전체 CI·배포 [#51288538700](https://github.com/ball7847/poketree/actions/runs/51288538700) 성공, **288/288 Node 테스트**, 실패·스킵 0, Chromium 및 이전 빌드 저장 호환 검증 포함.
+- GitHub Pages 공개 8경로 HTTP 200, 배포 리비전 일치 `8848a06ed3eefc103cefcd123859b3cb9c56bf42`. 게임 https://ball7847.github.io/poketree/game/ . 문서 후속 PR을 병합하면 배포 SHA가 최종 문서 병합 SHA로 변경되므로 별도 검증 필요.
+
+---
+
 # 2026-12-23 탐험·전투 UI 개편 정식 릴리스 — 완료
 
 - **승인 범위 구현·배포 완료**: [PR #29](https://github.com/ball7847/poketree/pull/29), 기능 병합 SHA `084fb52872dd9758fbc0c1c450720bf5c4ce3817`. 기존 탐험 준비 3슬롯은 유지, 전투 중 별도 아군 카드 패널 없음.
