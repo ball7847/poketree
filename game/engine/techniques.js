@@ -52,6 +52,18 @@
    return unique(ids);
  }
  function availableMoves(unit){return unique([...(unit.learnedMoves||[]).filter(executable),...formMoves(unit)]);}
+ // Encounter-only loadout: draw one executable approved move in each slot.
+ // The two slot draws are independent and made once when the enemy spawns.
+ function equipRandomEnemy(unit,roll=Math.random){
+   if(unit.side!=="enemy")throw Error("적 전용 기술 무작위 장착");
+   const available=availableMoves(unit).filter(executable);
+   const pick=slot=>{
+     const pool=available.filter(id=>window.PokeMoveSlots.slot(id)===slot);
+     return pool.length?pool[Math.floor(roll()*pool.length)]:null;
+   };
+   unit.moves=[pick(0),pick(1)];
+   return unit.moves;
+ }
  function pruneSlots(unit){
    const available=new Set(availableMoves(unit));
    unit.moves=(unit.moves||[]).slice(0,2).map((id,i)=>available.has(id)&&window.PokeMoveSlots.slot(id)===i?id:null);
@@ -198,7 +210,7 @@
    const pick=choices[exp.actions%choices.length];
    return pick.startsWith("tool:")?pick:"material:"+pick;
  }
- G.techniques={initialize,levelMoves,acquisitionMoves,formMoves,availableMoves,sourceLearnset,tmCompatibility,sourceInfo,knownMove,executable,imported:source,approved,
+ G.techniques={initialize,levelMoves,acquisitionMoves,formMoves,availableMoves,equipRandomEnemy,sourceLearnset,tmCompatibility,sourceInfo,knownMove,executable,imported:source,approved,
    learn,onLevel,evolve,changeForm,canEdit,canEditTools,equip,canUseTM,useTM,
    materialStatus,recipeStatus,discover,unlock,craft,materialDisplay,collectLoot,demoFind,data};
  for(const u of G.state.roster)initialize(u);
