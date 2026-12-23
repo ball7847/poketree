@@ -3,8 +3,12 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 function boot(){
  const context=vm.createContext({window:{},console,Date,Math:Object.create(Math),Map,Set,performance:{now:()=>0}});
  const html=fs.readFileSync(path.join(__dirname,"../game/index.html"),"utf8");
- for(const [,file] of html.matchAll(/src="\\.\\/((?:data|engine)[^"]*\\.js)"/g)){
-   vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",file),"utf8"),context,{filename:file});
+ for(const [,file] of html.matchAll(/src="([^"]+)"/g)){
+   if(!file.startsWith("./data")&&!file.startsWith("./engine"))continue;
+   if(!file.endsWith(".js"))continue;
+   const relative=file.slice(2);
+   vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",relative),"utf8"),context,{filename:relative});
+ }
  }
  const G=context.window.PokeTree;
  const unit=G.Pokemon.create({id:"starter",species:"bulbasaur",level:10});
