@@ -337,8 +337,15 @@ test("v1/v2 old snapshots cannot bypass the approved v4 one-time reset",()=>{
   assert.equal(G.saveGame.snapshot().version,4);
  }
 });
-test("empty registry: both sides use basic attacks, even with PP above 100",()=>{
- const {G}=boot(false);G.exploration.start("windy",["partner1"]);const e=G.state.regions.windy;G.combat.start(e);
+test("empty equipped slots on both sides use basic attacks even with PP above 100",()=>{
+ const {G}=boot(false);G.exploration.start("windy",["partner1"]);const e=G.state.regions.windy;
+ // Force an encounter where no QM/SM candidates exist; this is an explicit
+ // empty-slot fixture, not a claim that enemy loadouts are always empty.
+ const equip=G.techniques.equipRandomEnemy;
+ try{
+  G.techniques.equipRandomEnemy=u=>{u.moves=[null,null];return u.moves;};
+  G.combat.start(e);
+ }finally{G.techniques.equipRandomEnemy=equip;}
  const a=e.party[0];a.pp=150;for(const b of e.enemies){b.hp=b.maxHp=10000;b.pp=150;}
  assert.ok([...e.plans.values()].every(x=>x===null));
  const first=e.order[0],before=first.pp,count=first.normalAttackCount;
