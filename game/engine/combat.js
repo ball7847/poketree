@@ -47,13 +47,24 @@
     exp.order=members;sortRemaining(exp);exp.turnIndex=0;
     record(exp,exp.round+"라운드 시작");
   }
+  // Starter-only safety applies to the first region when exactly one distinct
+  // species has the persistent Pokédex "owned" status. Forms do not add species.
+  function starterProtection(exp){
+    if(exp.id!=="windy")return false;
+    const ownedSpecies=new Set(Object.entries(G.state.dex)
+      .filter(([,status])=>status==="owned")
+      .map(([key])=>key.split("/")[0]));
+    return ownedSpecies.size===1;
+  }
   function startCombat(exp){
-    const loc=G.place(exp),count=choose(loc.enemyCount,x=>x.weight).value;
+    const loc=G.place(exp),protectedEncounter=starterProtection(exp);
+    const count=protectedEncounter?1:choose(loc.enemyCount,x=>x.weight).value;
     const candidates=loc.species.map(id=>G.encounterCandidate(id));
     exp.enemies=Array.from({length:count},(_,i)=>{
       const {species,form}=choose(candidates,candidate=>candidate.weight);
-      const [min,max]=loc.levelRange||G.region(exp).levelRange;
-       const level=min+Math.floor(Math.random()*(max-min+1));
+      const [min,originalMax]=loc.levelRange||G.region(exp).levelRange;
+      const max=protectedEncounter?Math.min(3,originalMax):originalMax;
+      const level=min+Math.floor(Math.random()*(max-min+1));
       const enemy=Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,form,level,side:"enemy"});
       G.techniques.equipRandomEnemy(enemy);
       return enemy;
