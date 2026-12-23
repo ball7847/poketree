@@ -133,6 +133,7 @@ function server(){
   });
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),140);
   // Approved expedition battle UI: independent read-only modal for allies and enemies.
+  await page.locator('#toolDialog [data-close-dialog="toolDialog"]').click();
   await page.locator("#nav-exploration").click();
   await page.locator('.region-card[data-region="windy"]').click();
   assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true);
