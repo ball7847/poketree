@@ -204,6 +204,7 @@
         </div>
       </div>
       <div id="detailProgress" class="detail-progress"><div id="detailProgressFill"></div></div>
+      <section id="detailRecentLog" class="detail-recent-log" aria-label="최근 전투 기록" hidden><div class="detail-log-heading"><strong>최근 전투 기록</strong><span>최신 3건</span></div><div id="detailLogEntries" class="detail-log-entries" role="log" aria-live="off"></div></section>
       <div id="detailInfo" class="detail-info">
         <p id="detailMessage">현재 탐험 상태</p>
         <div class="detail-tiny"><span id="detailCountdown">–</span><span id="detailRound"></span><span id="detailSteps"></span><span>전리품 <strong id="detailBagCount">0개</strong></span></div>
@@ -239,6 +240,28 @@
         <div id="pickerPokemonList" class="picker-pokemon-list icon-view" aria-label="보유 포켓몬 전체 목록"></div>
       </section>
     </div>
+  </dialog>
+  <dialog id="battleUnitDialog" class="popup battle-unit-dialog" aria-labelledby="battleUnitTitle">
+    <header class="battle-unit-heading">
+      <div><span id="battleUnitSide" class="battle-unit-side"></span><h2 id="battleUnitTitle">전투 포켓몬 정보</h2></div>
+      <button type="button" class="popup-close" data-close-dialog="battleUnitDialog" aria-label="전투 포켓몬 정보 닫기">×</button>
+    </header>
+    <div id="battleUnitPresent">
+      <div class="battle-unit-hero">
+        <img id="battleUnitImage" alt="" loading="lazy">
+        <div><p id="battleUnitIdentity"></p><p id="battleUnitTypes"></p><p id="battleUnitNature"></p></div>
+      </div>
+      <div class="battle-unit-meters">
+        <label>HP <strong id="battleUnitHP"></strong><span class="battle-unit-meter"><span id="battleUnitHPFill"></span></span></label>
+        <label>PP <strong id="battleUnitPP"></strong><span class="battle-unit-meter pp"><span id="battleUnitPPFill"></span></span></label>
+      </div>
+      <h3>능력치</h3><dl id="battleUnitStats" class="battle-unit-stats"></dl>
+      <h3>특성 · 전투 상태</h3><p id="battleUnitAbilities"></p><p id="battleUnitStatus"></p><p id="battleUnitRanks"></p>
+      <h3>전투 기술</h3><div id="battleUnitMoves" class="battle-unit-list"></div>
+      <h3>장착 도구</h3><div id="battleUnitTools" class="battle-unit-list"></div>
+    </div>
+    <p id="battleUnitMissing" class="battle-unit-missing" role="status" hidden>선택한 포켓몬이 현재 전투에서 이탈했습니다.</p>
+    <button type="button" class="secondary full-button" data-close-dialog="battleUnitDialog">닫기</button>
   </dialog>
   <section id="starterOverlay" class="starter-overlay" aria-labelledby="starterHeading" hidden>
     <div class="starter-panel">
