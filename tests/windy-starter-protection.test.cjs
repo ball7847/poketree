@@ -9,7 +9,6 @@ function boot(){
    const relative=file.slice(2);
    vm.runInContext(fs.readFileSync(path.join(__dirname,"../game",relative),"utf8"),context,{filename:relative});
  }
- }
  const G=context.window.PokeTree;
  const unit=G.Pokemon.create({id:"starter",species:"bulbasaur",level:10});
  G.state.roster.push(unit);
