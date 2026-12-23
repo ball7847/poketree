@@ -128,6 +128,16 @@ function server(){
     G.exploration.start("windy",["starter-1"]);
     const exp=G.state.regions.windy;
     G.combat.start(exp);
+    // Spawned enemy loadouts are genuine executable moves and remain fixed during combat.
+    for(const enemy of exp.enemies){
+      const allowed=G.techniques.availableMoves(enemy).filter(G.techniques.executable);
+      for(let slot=0;slot<2;slot++){
+        const id=enemy.moves[slot];
+        if(id!==null&&id!==undefined){
+          if(!allowed.includes(id)||window.PokeMoveSlots.slot(id)!==slot)throw Error("Invalid enemy equipment: "+id);
+        }
+      }
+    }
     exp.party[0].pp=200;
     G.combat.step(exp);
   });
@@ -158,6 +168,12 @@ function server(){
   assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true,"Closing detail must not dismiss expedition");
   await enemyStage.first().click();
   assert.match(await page.locator("#battleUnitSide").innerText(),/상대/);
+  const enemyEquipment=await page.evaluate(()=>{
+    const u=PokeTree.state.regions.windy.enemies[0];
+    return ["속공","강공"].map((slot,i)=>slot+" · "+(window.POKE_MOVES[u.moves[i]]?.name||"없음"));
+  });
+  assert.deepEqual(await page.locator("#battleUnitMoves .battle-unit-item").allTextContents(),enemyEquipment,
+    "Enemy inspection must show its actual randomly equipped moves");
   const target=await page.evaluate(()=>PokeTree.state.regions.windy.enemies[0].id);
   await page.evaluate(()=>{
     const G=PokeTree,exp=G.state.regions.windy,u=exp.enemies[0];
