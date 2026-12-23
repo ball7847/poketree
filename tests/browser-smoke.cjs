@@ -132,6 +132,58 @@ function server(){
     G.combat.step(exp);
   });
   assert.equal(await page.evaluate(()=>Object.keys(window.POKE_MOVES).length),140);
+  // Approved expedition battle UI: independent read-only modal for allies and enemies.
+  await page.locator('#toolDialog [data-close-dialog="toolDialog"]').click();
+  await page.locator("#nav-exploration").click();
+  await page.locator('.region-card[data-region="windy"]').click();
+  assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true);
+  assert.equal(await page.locator("#detailParty").isVisible(),false,"Preparation slots are hidden while exploring");
+  const allyStage=page.locator('#detailAllies .detail-combat-unit');
+  const enemyStage=page.locator('#detailEnemies .detail-combat-unit');
+  assert.ok(await allyStage.count()>=1,"Live ally battle sprite visible");
+  assert.ok(await enemyStage.count()>=1,"Live enemy battle sprite visible");
+  assert.equal(await allyStage.first().locator(".detail-unit-sprite").count(),1);
+  assert.equal(await allyStage.first().locator(".detail-pp").count(),1);
+  await allyStage.first().click();
+  assert.equal(await page.locator("#battleUnitDialog").evaluate(x=>x.open),true);
+  assert.match(await page.locator("#battleUnitSide").innerText(),/아군/);
+  assert.match(await page.locator("#battleUnitHP").innerText(),/\//);
+  assert.match(await page.locator("#battleUnitPP").innerText(),/\//);
+  assert.equal(await page.locator(".battle-stat-row").count(),6);
+  assert.equal(await page.locator("#battleUnitMoves .battle-unit-item").count(),2);
+  assert.equal(await page.locator("#battleUnitTools .battle-unit-item").count(),2);
+  assert.equal(await page.locator('#battleUnitDialog button[data-close-dialog]').count(),2);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>!document.getElementById("battleUnitDialog").open);
+  assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true,"Closing detail must not dismiss expedition");
+  await enemyStage.first().click();
+  assert.match(await page.locator("#battleUnitSide").innerText(),/상대/);
+  const target=await page.evaluate(()=>PokeTree.state.regions.windy.enemies[0].id);
+  await page.evaluate(()=>{
+    const G=PokeTree,exp=G.state.regions.windy,u=exp.enemies[0];
+    u.pp=77;u.hp=Math.max(0,u.hp-1);G.change("expedition","windy");
+  });
+  await page.waitForFunction(()=>document.getElementById("battleUnitPP").textContent.includes("77"));
+  assert.ok(await page.locator("#battleUnitMissing").isHidden());
+  await page.evaluate(()=>{const G=PokeTree,exp=G.state.regions.windy;exp.enemies=[];exp.mode="exploration";G.change("expedition","windy");});
+  await page.waitForFunction(()=>!document.getElementById("battleUnitMissing").hidden);
+  assert.match(await page.locator("#battleUnitMissing").innerText(),/이탈/);
+  assert.equal(await page.locator("#battleUnitDialog").evaluate(x=>x.open),true);
+  await page.locator('#battleUnitDialog .popup-close').click();
+  assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),true);
+  // Desktop and narrow mobile widths must fit without scene or dialog overflow.
+  for(const width of [1024,320]){
+    await page.setViewportSize({width,height:844});
+    const fit=await page.locator("#detailScene").evaluate(el=>{
+      const frame=el.closest("dialog"),rect=frame.getBoundingClientRect(),scene=el.getBoundingClientRect();
+      return {dialogWidth:rect.width,sceneWidth:scene.width,viewport:document.documentElement.clientWidth};
+    });
+    assert.ok(fit.dialogWidth<=fit.viewport+1&&fit.sceneWidth<=fit.dialogWidth+1,JSON.stringify(fit));
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#explorationDialog [data-close-dialog="explorationDialog"]').first().click();
+  assert.equal(await page.locator("#explorationDialog").evaluate(x=>x.open),false);
+  assert.equal(target.length>0,true);
   assert.deepEqual(errors,[],"No browser script exceptions in clicks or combat");
   console.log("Chromium smoke: starter, Pokémon equipment, approved move slots and combat PASS");
   const origin="http://127.0.0.1:"+srv.address().port;

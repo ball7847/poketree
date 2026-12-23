@@ -174,30 +174,131 @@
     picker.view=picker.view==="icon"?"list":"icon";
     renderPicker();
   });
-  function makeUnit(u){
-    const row=create("div","detail-unit");
-    const name=create("span","",u.name);
-    const hp=create("small","",u.hp+"/"+u.maxHp);
-    const meter=create("div","detail-hp");
-    const fill=create("div");
-    fill.style.width=100*u.hp/u.maxHp+"%";
-    meter.append(fill);row.append(name,hp,meter);
-    if(u.hp<=0)row.classList.add("fainted");
+  const typeNames={normal:"노말",fire:"불꽃",water:"물",electric:"전기",grass:"풀",ice:"얼음",fighting:"격투",poison:"독",ground:"땅",flying:"비행",psychic:"에스퍼",bug:"벌레",rock:"바위",ghost:"고스트",dragon:"드래곤",dark:"악",steel:"강철",fairy:"페어리"};
+  const statNames={hp:"HP",attack:"공격",defense:"방어",spAttack:"특수공격",spDefense:"특수방어",speed:"스피드"};
+  const rankNames={attack:"공격",defense:"방어",spAttack:"특수공격",spDefense:"특수방어",speed:"스피드",accuracy:"명중률",evasion:"회피율"};
+  const statusNames={burn:"화상",paralysis:"마비",poison:"독",toxic:"맹독",sleep:"잠듦",freeze:"얼음"};
+  const combatSelection={side:null,id:null,unit:null,removed:false};
+  const combatDialog=$("battleUnitDialog");
+  const number=value=>Number.isFinite(value)?Math.round(value).toLocaleString("ko-KR"):"—";
+  const percent=(value,max)=>Math.max(0,Math.min(100,100*value/(max||1))).toFixed(1)+"%";
+  const spriteSrc=u=>{
+    const dex=db.species[u.species]?.dex;
+    return Number.isInteger(dex)?"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+dex+".png":null;
+  };
+  const currentCombatUnit=()=>{
+    if(!combatSelection.id||!regionId)return null;
+    const exp=state.regions[regionId];
+    if(!exp||exp.mode==="idle")return null;
+    const target=(combatSelection.side==="ally"?exp.party:exp.enemies).find(u=>u.id===combatSelection.id)||null;
+    if(combatSelection.removed||combatSelection.unit&&combatSelection.unit!==target)return null;
+    return target;
+  };
+  function addEntries(root,values,className){
+    const entries=values.map(item=>create("div",className||"",item));
+    root.replaceChildren(...entries);
+  }
+  function renderCombatModal(){
+    if(!combatDialog.open)return;
+    const u=currentCombatUnit();
+    if(!u){
+      combatSelection.removed=true;
+      $("battleUnitPresent").hidden=true;$("battleUnitMissing").hidden=false;
+      G.text("battleUnitMissing","선택한 포켓몬이 현재 탐험 또는 전투에서 이탈했습니다. 다른 개체로 자동 변경하지 않습니다.");
+      return;
+    }
+    combatSelection.unit=u;
+    $("battleUnitPresent").hidden=false;$("battleUnitMissing").hidden=true;
+    const spec=db.species[u.species],form=spec.forms[u.form];
+    G.text("battleUnitSide",combatSelection.side==="ally"?"아군 포켓몬":"상대 포켓몬");
+    G.text("battleUnitTitle",u.name+" · Lv."+u.level+(u.hp<=0?" · 기절":""));
+    G.text("battleUnitIdentity",spec.name+" · No."+spec.dex+" · "+form.name);
+    G.text("battleUnitTypes",form.types.map(t=>typeNames[t]||t).join(" / "));
+    const gender={male:"♂",female:"♀",genderless:"무성"}[u.gender]||"—";
+    G.text("battleUnitNature",(G.Pokemon.natures[u.nature]?.name||u.nature||"—")+" · "+gender);
+    const img=$("battleUnitImage"),src=spriteSrc(u);
+    if(src&&img.getAttribute("src")!==src){img.hidden=false;img.src=src;}
+    if(!src)img.hidden=true;
+    img.alt=u.name;img.onerror=()=>{img.hidden=true;};
+    G.text("battleUnitHP",number(u.hp)+" / "+number(u.maxHp));
+    $("battleUnitHPFill").style.width=percent(u.hp,u.maxHp);
+    G.text("battleUnitPP",number(u.pp)+" / 100");
+    $("battleUnitPPFill").style.width=percent(u.pp,100);
+    const stats=$("battleUnitStats");
+    stats.replaceChildren(...Object.entries(statNames).map(([k,label])=>{
+      const line=create("div","battle-stat-row"),term=create("dt","",label),value=create("dd","",number(k==="hp"?u.maxHp:u[k]));
+      line.append(term,value);return line;
+    }));
+    const abilityNames=G.Pokemon.activeAbilities(u).map(id=>window.POKE_ABILITIES[id]?.name||id);
+    G.text("battleUnitAbilities","활성 특성 · "+(abilityNames.join(" / ")||"없음"));
+    const b=u.battleStatus||{};
+    const statuses=[b.major?.kind?statusNames[b.major.kind]||b.major.kind:null,b.confusion>0?"혼란":null,b.volatile?.infatuatedBy?"헤롱헤롱":null,u.hp<=0?"기절":null].filter(Boolean);
+    G.text("battleUnitStatus","상태 · "+(statuses.join(" / ")||"정상"));
+    const ranks=Object.entries(b.ranks||{}).filter(([,v])=>v!==0).map(([k,v])=>(rankNames[k]||k)+" "+(v>0?"+":"")+v);
+    G.text("battleUnitRanks","랭크 · "+(ranks.join(" / ")||"변화 없음"));
+    const equipped=Array.isArray(u.moves)?u.moves:[];
+    addEntries($("battleUnitMoves"),["속공","강공"].map((name,i)=>name+" · "+(window.POKE_MOVES[equipped[i]]?.name||"없음")),"battle-unit-item");
+    addEntries($("battleUnitTools"),Array.from({length:2},(_,i)=>"도구 "+(i+1)+" · "+(window.POKE_TOOL_DATA?.items?.[u.toolSlots?.[i]]?.name||"없음")),"battle-unit-item");
+  }
+  function openCombatModal(side,id,trigger){
+    const exp=state.regions[regionId];
+    if(!exp||exp.mode==="idle")return;
+    combatSelection.side=side;combatSelection.id=id;combatSelection.removed=false;
+    combatSelection.unit=null;
+    G.uiNav.open("battleUnitDialog",trigger);
+    renderCombatModal();
+  }
+  function closeCombatModal(){
+    G.uiNav.close("battleUnitDialog");
+  }
+  combatDialog.addEventListener("close",()=>{combatSelection.side=null;combatSelection.id=null;combatSelection.unit=null;combatSelection.removed=false;});
+  function makeUnit(u,side){
+    const row=create("button","detail-unit detail-combat-unit");
+    row.type="button";row.dataset.unitId=u.id;row.dataset.side=side;
+    const img=create("img","detail-unit-sprite"),src=spriteSrc(u);
+    img.alt="";img.loading="lazy";if(src)img.src=src;else img.hidden=true;
+    img.addEventListener("error",()=>{img.hidden=true;},{once:true});
+    const label=create("span","detail-unit-name",u.name);
+    const level=create("small","detail-unit-level","Lv."+u.level);
+    const hp=create("small","detail-unit-hp",number(u.hp)+"/"+number(u.maxHp));
+    const hpBar=create("div","detail-hp"),hpFill=create("div");hpFill.style.width=percent(u.hp,u.maxHp);hpBar.append(hpFill);
+    const ppBar=create("div","detail-pp"),ppFill=create("div");ppFill.style.width=percent(u.pp,100);ppBar.append(ppFill);
+    const stateLabel=create("small","detail-unit-status","");
+    row.append(img,label,level,hp,hpBar,ppBar,stateLabel);
+    row.addEventListener("click",()=>openCombatModal(side,u.id,row));
+    updateUnit(row,u);
     return row;
   }
-  function reconcileRoster(root,units){
-    const signature=units.map(u=>u.id+":"+u.name).join("|");
+  function updateUnit(row,u){
+    const hp=u.hp+"/"+u.maxHp;
+    row.children[1].textContent=u.name;
+    row.children[2].textContent="Lv."+u.level;
+    row.children[3].textContent=hp;
+    row.children[4].firstElementChild.style.width=percent(u.hp,u.maxHp);
+    row.children[5].firstElementChild.style.width=percent(u.pp,100);
+    const b=u.battleStatus,major=b?.major?.kind;
+    const status=u.hp<=0?"기절":major?statusNames[major]||major:b?.confusion>0?"혼란":b?.volatile?.infatuatedBy?"헤롱헤롱":"";
+    row.children[6].textContent=status;
+    row.classList.toggle("fainted",u.hp<=0);
+    row.classList.toggle("status-affected",!!status);
+    row.setAttribute("aria-label",(row.dataset.side==="ally"?"아군 ":"상대 ")+u.name+" Lv."+u.level+" HP "+hp+" PP "+number(u.pp)+(status?" · "+status:"")+" · 상세정보 열기");
+  }
+  function reconcileRoster(root,units,side){
+    const signature=units.map(u=>u.id+":"+u.species+":"+u.form).join("|");
     if(root.dataset.signature!==signature){
       root.dataset.signature=signature;
-      root.replaceChildren(...units.map(makeUnit));
-    }else units.forEach((u,i)=>{
-      const row=root.children[i];if(!row)return;
-      const value=u.hp+"/"+u.maxHp;
-      if(row.children[1].textContent!==value)row.children[1].textContent=value;
-      const width=100*u.hp/u.maxHp+"%";
-      if(row.children[2].firstElementChild.style.width!==width)row.children[2].firstElementChild.style.width=width;
-      row.classList.toggle("fainted",u.hp<=0);
-    });
+      root.replaceChildren(...units.map(u=>makeUnit(u,side)));
+    }else units.forEach((u,i)=>{if(root.children[i])updateUnit(root.children[i],u);});
+  }
+  function recentLogs(exp){
+    const container=$("detailRecentLog");
+    container.hidden=exp.mode==="idle"||!exp.logs?.length;
+    if(container.hidden)return;
+    const recent=exp.logs.slice(0,3);
+    const root=$("detailLogEntries"),signature=recent.map(x=>x.time+"|"+x.message).join("\n");
+    if(root.dataset.signature===signature)return;
+    root.dataset.signature=signature;
+    root.replaceChildren(...recent.map(item=>create("div","detail-log-row",item.message)));
   }
   function progress(){
     if(!regionId)return;
@@ -227,8 +328,8 @@
       $set("detailRound","");
       $set("detailSteps","이동 0회");
       $set("detailBagCount","0개");
-      reconcileRoster($("detailAllies"),[]);
-      reconcileRoster($("detailEnemies"),[]);
+      reconcileRoster($("detailAllies"),[],"ally");
+      reconcileRoster($("detailEnemies"),[],"enemy");
       $("detailEnemiesWrap").hidden=true;
       renderSlots();
     }else{
@@ -236,14 +337,16 @@
       $set("detailMessage",exp.mode==="error"?"탐험 중지 · "+exp.error+" · 후퇴할 수 있습니다.":exp.lastEvent);
       const modes={exploration:"탐험 중",combat:"전투 중",recovery:"전원 기절 · 회복 중",error:"오류 · 탐험 일시 중지"};
       $set("detailMode",modes[exp.mode]||"");
-      reconcileRoster($("detailAllies"),exp.party);
-      reconcileRoster($("detailEnemies"),exp.enemies);
+      reconcileRoster($("detailAllies"),exp.party,"ally");
+      reconcileRoster($("detailEnemies"),exp.enemies,"enemy");
       $("detailEnemiesWrap").hidden=exp.mode!=="combat";
       $set("detailRound",exp.mode==="combat"?"라운드 "+exp.round:"");
       const next=Object.entries(db.regions).find(([id,v])=>v.unlock?.type==="steps"&&v.unlock.region===regionId&&!G.regions.isUnlocked(id));
       $set("detailSteps","이동 "+exp.steps+(next?"/"+next[1].unlock.count:"")+"회");
       $set("detailBagCount",exp.party.reduce((n,u)=>n+u.bag.length,0)+"개");
     }
+    recentLogs(exp);
+    if(combatDialog.open)renderCombatModal();
     progress();
   }
   function resetPreparation(){
@@ -278,6 +381,7 @@
     if(picker.open){event.preventDefault();closePicker();}
   });
   $("explorationDialog").addEventListener("close",()=>{
+    if(combatDialog.open)closeCombatModal();
     resetPreparation();regionId=null;
   });
   let renderQueued=false;
