@@ -190,7 +190,9 @@
     if(!combatSelection.id||!regionId)return null;
     const exp=state.regions[regionId];
     if(!exp||exp.mode==="idle")return null;
-    return (combatSelection.side==="ally"?exp.party:exp.enemies).find(u=>u.id===combatSelection.id)||null;
+    const target=(combatSelection.side==="ally"?exp.party:exp.enemies).find(u=>u.id===combatSelection.id)||null;
+    if(combatSelection.removed||combatSelection.unit&&combatSelection.unit!==target)return null;
+    return target;
   };
   function addEntries(root,values,className){
     const entries=values.map(item=>create("div",className||"",item));
@@ -282,7 +284,7 @@
     row.setAttribute("aria-label",(row.dataset.side==="ally"?"아군 ":"상대 ")+u.name+" Lv."+u.level+" HP "+hp+" PP "+number(u.pp)+(status?" · "+status:"")+" · 상세정보 열기");
   }
   function reconcileRoster(root,units,side){
-    const signature=units.map(u=>u.id).join("|");
+    const signature=units.map(u=>u.id+":"+u.species+":"+u.form).join("|");
     if(root.dataset.signature!==signature){
       root.dataset.signature=signature;
       root.replaceChildren(...units.map(u=>makeUnit(u,side)));
