@@ -54,7 +54,9 @@
       const {species,form}=choose(candidates,candidate=>candidate.weight);
       const [min,max]=loc.levelRange||G.region(exp).levelRange;
        const level=min+Math.floor(Math.random()*(max-min+1));
-       return Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,form,level,side:"enemy"});
+      const enemy=Pokemon.create({id:exp.id+"-"+exp.actions+"-"+i,species,form,level,side:"enemy"});
+      G.techniques.equipRandomEnemy(enemy);
+      return enemy;
     });
     // Revived allies can enter a later encounter with the same object identity.
     // Do not inherit the previous encounter's handled-faint marker.
