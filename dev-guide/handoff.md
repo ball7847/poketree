@@ -1,3 +1,14 @@
+# 2026-12-23 탐험·전투 UI 개편 정식 릴리스 — 완료
+
+- **승인 범위 구현·배포 완료**: [PR #29](https://github.com/ball7847/poketree/pull/29), 기능 병합 SHA `084fb52872dd9758fbc0c1c450720bf5c4ce3817`. 기존 탐험 준비 3슬롯은 유지, 전투 중 별도 아군 카드 패널 없음.
+- **클릭형 전투 무대**: 아군과 적 모두 이미지·이름·레벨·HP/PP·상태 표시. 누구나 버튼을 클릭해 읽기 전용 `battleUnitDialog`에서 이름·폼·타입·성별·성격·현재 HP/PP·능력치 6종·활성 특성·현재 상태이상·능력치 랭크·장착 속공/강공·도구를 확인. 기술/장비/진화 수정 UI 없음.
+- **진행 중 동작**: 기존 전투는 중단하지 않고 기존 `expedition`/`log` 변경 이벤트에 반응해 모달 데이터 갱신. 포켓몬 이탈/전투 종료 시 다른 개체로 자동 전환하지 않고 안내 표시. 기본 `dialog` ESC·닫기·포커스 복구 처리, 모바일 320px/390px 및 데스크톱 1024px 브라우저 검증. 탐험 상단 지역·현재 장소·모드·라운드·이동·카운트다운·전리품 및 최근 3건의 실제 전투 로그 정돈. 임의 웨이브·보상 규칙 추가 없음.
+- 변경 파일: `game/ui/exploration-detail.js`, `game/ui/navigation.js`, `game/index.html`, `game/style.css`, `tests/browser-smoke.cjs`. 전투·지역·기술 엔진, 종족·원본 데이터, IndexedDB 저장 v4는 수정하지 않음.
+- **기능 브랜치 CI**: [Actions #51284039386](https://github.com/ball7847/poketree/actions/runs/51284039386) 성공. **기능 병합 이후 정식 CI·Pages 배포**: [Actions #51284312148](https://github.com/ball7847/poketree/actions/runs/51284312148) 성공, Node 284/284 통과 및 Chromium/실제 이전 빌드 저장 회귀. 공개 경로 8개 HTTP 200, `deploy-revision.txt` = `084fb52872dd9758fbc0c1c450720bf5c4ce3817` 일치.
+- 게임: https://ball7847.github.io/poketree/game/ . 기능 릴리스 이후 문서 PR이 추가 병합되면 Pages SHA는 새 `main` SHA로 바뀌므로 최종 워크플로에서 다시 확인한다.
+
+---
+
 # 2026-12-10 이브이 계열 정식 릴리스 — 기능·CI·Pages 검증 완료
 
 - **기능 PR #27**: https://github.com/ball7847/poketree/pull/27 — `main` 병합 성공. 기능 병합 SHA `c2e2efbc5023d43f0a0d9bf761be13721ed91080`.
